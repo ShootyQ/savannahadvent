@@ -66,6 +66,7 @@ function startScene() {
     new THREE.RingGeometry(.62,.79,32),
     new THREE.MeshBasicMaterial({color:'#ffdc9b',side:THREE.DoubleSide})
   );
+  marker.name = 'selection';
   marker.rotation.x = -Math.PI/2;
   marker.visible = false;
   scene.add(marker);

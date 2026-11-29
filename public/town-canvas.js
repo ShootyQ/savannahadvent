@@ -26,6 +26,8 @@ export function canvasRenderer() {
       const count = indices?.count ?? position.count;
       for (let instance = 0; instance < mesh.count; instance++) {
         mesh.getMatrixAt(instance,transform);
+        const elevation = transform.elements[13];
+        const groundLayer = elevation <= .19 ? elevation : 1;
         transform.premultiply(view);
         const points = Array.from({length:position.count}, (_, index) =>
           point.fromBufferAttribute(position,index).applyMatrix4(transform).clone()
@@ -38,11 +40,11 @@ export function canvasRenderer() {
           if (normal.z < .0001) continue;
           const brightness = mesh.material.isMeshBasicMaterial ? 1.12 : .55 + .47*Math.max(0,normal.dot(light));
           const fill = '#' + color.copy(mesh.material.color).multiplyScalar(brightness).getHexString();
-          polygons.push({p,q,r,fill,z:(p.z+q.z+r.z)/3});
+          polygons.push({p,q,r,fill,groundLayer,z:(p.z+q.z+r.z)/3});
         }
       }
     });
-    polygons.sort((a,b) => a.z-b.z);
+    polygons.sort((a,b) => a.groundLayer-b.groundLayer || a.z-b.z);
     return {polygons,origin:point.set(0,0,0).applyMatrix4(view).clone()};
   }
 
@@ -79,6 +81,15 @@ export function canvasRenderer() {
         context.strokeStyle = fill;
         context.lineWidth = .6;
         context.fill();
+        context.stroke();
+      }
+      const marker = scene.children.find(object => object.name === 'selection');
+      if (marker?.visible) {
+        const position = marker.position.clone().project(camera);
+        context.beginPath();
+        context.ellipse((position.x+1)*width/2,(1-position.y)*height/2,.73*scale,.45*scale,0,0,2*Math.PI);
+        context.strokeStyle = '#ffdc9b';
+        context.lineWidth = 2;
         context.stroke();
       }
     }
