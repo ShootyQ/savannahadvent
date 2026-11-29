@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import {canvasRenderer} from './town-canvas.js';
+import {canvasRenderer} from './town-canvas.js?v=2';
 import {places} from './town-layout.js';
 import {addSnow, buildTown} from './town-scene.js';
 
