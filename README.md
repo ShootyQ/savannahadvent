@@ -11,3 +11,7 @@ With Node 22 or newer, run `npm test` and `npm run build`. Start the preview wit
 Set `ADVENT_PASSPHRASE`, `ADVENT_SESSION_KEY`, and `ADVENT_REVEALS` as hosting secrets. Use a randomly generated high-entropy session key and passphrase. `ADVENT_REVEALS` is a JSON array of 24 entries in date order. Each entry is an array containing the shop name, gift title, and directions, in that order. Changing a surprise means updating the secret and redeploying. Keep actual surprises, personal files, and credentials out of Git.
 
 The build emits a self-contained Worker at `dist/server/index.js`. It serves the public artwork and shell, checks a signed cookie for calendar requests, and gates each storefront asset and reveal by date. See [PREP.md](PREP.md) for the real-world checklist.
+
+## GitHub Pages preview
+
+The Pages workflow publishes an interactive demo with all 24 doors reachable and sample copy. It uses the original artwork and audio. The private calendar continues to run on its Worker, which enforces access and opening times server-side.

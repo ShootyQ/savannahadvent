@@ -84,11 +84,12 @@ updateSound();
 
 function render() {
   const {latest, complete} = state;
-  el('date').textContent = latest ? 'December ' + latest : 'December 1–24';
+  const current = state.today ?? latest;
+  el('date').textContent = latest ? 'December ' + current : 'December 1–24';
   el('today').hidden = !latest;
-  el('today').textContent = complete ? 'Revisit Christmas Eve' : opened.has(latest) ? 'Reopen today’s door' : 'Open today’s door';
+  el('today').textContent = complete ? 'Revisit Christmas Eve' : opened.has(current) ? 'Reopen today’s door' : 'Open today’s door';
   el('waiting').textContent = latest ? '' : 'The first door opens December 1.';
-  town.style.setProperty('--focus', (coordinates[latest - 1]?.[0] || 50) + '%');
+  town.style.setProperty('--focus', (coordinates[current - 1]?.[0] || 50) + '%');
   el('days').replaceChildren(...dates.map(day => {
     const available = day <= latest;
     const item = document.createElement(available ? 'button' : 'span');
@@ -98,19 +99,19 @@ function render() {
     if (available) item.addEventListener('click', () => reveal(day));
     return item;
   }));
-  el('markers').replaceChildren(...dates.filter(day => day <= latest && (opened.has(day) || day === latest)).map(day => {
+  el('markers').replaceChildren(...dates.filter(day => day <= latest && (opened.has(day) || day === current)).map(day => {
     const item = document.createElement('button');
     item.type = 'button';
     item.tabIndex = -1;
-    item.className = 'marker' + (day === latest ? ' current' : '');
+    item.className = 'marker' + (day === current ? ' current' : '');
     item.style.setProperty('--x', coordinates[day - 1][0] + '%');
     item.style.setProperty('--y', coordinates[day - 1][1] + '%');
     item.addEventListener('click', () => reveal(day));
     return item;
   }));
-  if (latest && nextDoor !== latest) {
-    nextDoor = latest;
-    new Image().src = '/shop/' + latest;
+  if (current && nextDoor !== current) {
+    nextDoor = current;
+    new Image().src = '/shop/' + current;
   }
 }
 
@@ -189,7 +190,7 @@ async function reveal(day) {
     activeRequest = false;
   }
 }
-el('today').addEventListener('click', () => reveal(state.latest));
+el('today').addEventListener('click', () => reveal(state.today ?? state.latest));
 el('close').addEventListener('click', () => dialog.close());
 dialog.addEventListener('close', render);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
