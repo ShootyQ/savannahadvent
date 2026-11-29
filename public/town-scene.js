@@ -1,9 +1,11 @@
 import * as THREE from './vendor/three.module.min.js';
 import {places} from './town-layout.js';
+import {buildStreets} from './town-streets.js';
 
 export function buildTown(scene) {
   const box = new THREE.BoxGeometry();
   const cone = new THREE.ConeGeometry(1, 1, 9);
+  const cylinder = new THREE.CylinderGeometry(1,1,1,16);
   const sphere = new THREE.IcosahedronGeometry(1, 1);
   const shape = new THREE.Shape().moveTo(-.5, 0).lineTo(0, 1).lineTo(.5, 0).lineTo(-.5, 0);
   const gable = new THREE.ExtrudeGeometry(shape, {depth: 1, bevelEnabled: false});
@@ -51,18 +53,27 @@ export function buildTown(scene) {
     }
   }
   function lamp(x,z) {
-    block('#29303b',x,.9,z,.12,1.8,.12);
-    block('#3b3941',x,.12,z,.36,.22,.36);
-    block('#ffce88',x,1.85,z,.25,.31,.25,0,true);
-    piece(cone,'#333847',x,2.08,z,.24,.2,.24);
-    block('#ead8ab',x,2.19,z,.06,.08,.06);
+    block('#323339',x,.14,z,.39,.23,.39);
+    piece(cylinder,'#393541',x,.99,z,.065,1.85,.065);
+    piece(cylinder,'#49404a',x,.31,z,.11,.48,.11);
+    piece(cylinder,'#393541',x,1.81,z,.19,.09,.19);
+    block('#ffd289',x,1.98,z,.25,.29,.25,0,true);
+    for (const dx of [-.13,.13]) {
+      for (const dz of [-.13,.13]) block('#51424a',x+dx,1.98,z+dz,.038,.31,.038);
+    }
+    piece(cone,'#48404a',x,2.19,z,.24,.19,.24);
+    light(x,2.3,z,.052,'#edc08b');
+    if (Math.abs(x)<6 && Math.abs(z)<9) {
+      const glow = new THREE.PointLight('#ffb369',13,4.1,2);
+      glow.position.set(x,1.87,z);
+      scene.add(glow);
+    }
   }
 
   block('#303a52',0,-1.15,0,39,1.8,33);
   block('#b6c9da',0,-.22,0,39.2,.27,33.2);
   block(snow,0,-.08,0,38.7,.2,32.7);
-  for (const x of [-12,-6,6,12]) block('#aebfce',x,.035,0,1.05,.075,31);
-  for (const z of [-12,-6,0,6,12]) block('#aebfce',0,.04,z,37,.09,1.05);
+  buildStreets(block,lamp);
   block('#bac9d4',0,.08,0,10.2,.1,15);
   block('#d2dce4',0,.14,0,9.6,.08,14.3);
   for (let i = 0; i < 21; i++) {
@@ -75,7 +86,6 @@ export function buildTown(scene) {
   piece(new THREE.CylinderGeometry(1,1,1,32),snow,0,.36,0,2.2,.17,2.2);
   pine(0,0,1.76,true);
   for (const x of [-4.25,4.25]) {
-    for (const z of [-6.2,6.2]) lamp(x,z);
     for (const z of [-3.5,3.5]) {
       block('#765951',x,.37,z,.9,.16,.4);
       block('#514e50',x-.31,.22,z,.12,.35,.43);
@@ -85,11 +95,11 @@ export function buildTown(scene) {
 
   function building(index, x, z) {
     const [name, wall] = places[index];
-    const width = 3.8 + (index % 3)*.25;
+    const width = index === 23 ? 3.28 : 3.55 + (index % 4)*.22;
     const depth = 3.7 + ((index+1)%3)*.18;
-    const height = 2.65 + (index*13%8)*.17;
-    const roof = 1.0 + (index%4)*.18;
-    const face = index%5 === 3 ? quarterTurn : 0;
+    const height = index === 12 ? 4.6 : index === 19 ? 2.1 : 2.58 + (index*13%8)*.21;
+    const roof = index === 23 ? 1.72 : .72 + (index%5)*.18;
+    const face = index % 4 === 3 && index !== 23 ? quarterTurn : 0;
     const palette = ['#923f49','#376863','#976b45','#5d596f'];
     const accent = palette[index % palette.length];
     const trim = index % 3 ? '#d6c0a3' : '#e1d6c5';
@@ -98,13 +108,22 @@ export function buildTown(scene) {
       const [px,pz] = transform(u,v);
       block(color,px,y,pz,w,h,d,face,glowing);
     }
-    detail('#b9cbd7',0,.14,0,width+1.02,.19,depth+1.05);
-    detail(snow,0,.24,0,width+.75,.13,depth+.73);
+    detail('#aaa6a8',0,.134,0,width+.85,.185,depth+.88);
+    detail('#dedbdb',0,.228,0,width+.68,.065,depth+.68);
     detail(wall,0,height/2+.19,0,width,height,depth);
     detail(trim,0,.32,0,width+.12,.12,depth+.1);
     detail(trim,0,height+.11,0,width+.16,.15,depth+.16);
     detail('#4c464b',0,1.46,0,width+.12,.08,depth+.1);
-    if (index % 5 === 4) {
+    // End-wall brick courses, corner trim and a small cornice.
+    for (const side of [-1,1]) {
+      for (let course=0;course<5;course++) {
+        detail('#d0b4a0',side*(width/2+.018),.48+course*.36,-depth/2+.15,.041,.042,.27);
+        detail('#d0b4a0',side*(width/2+.018),.48+course*.36,depth/2-.15,.041,.042,.27);
+      }
+    }
+    detail(trim,0,height-.06,0,width+.23,.07,depth+.22);
+    detail('#a68f7d',0,height+.17,0,width+.27,.06,depth+.25);
+    if ([5,12,16,19].includes(index) || index % 5 === 4) {
       detail(slate,0,height+.32,0,width+.24,.27,depth+.24);
       detail(snow,0,height+.49,0,width+.42,.13,depth+.38);
       detail(wall,0,height+.63,depth/2-.06,width+.15,.29,.22);
@@ -148,6 +167,49 @@ export function buildTown(scene) {
       }
       detail(snow,0,1.73,front+.1,width*.99,.1,.22);
     }
+    const pineGreen = '#354e44';
+    // Each shop gets its own silhouette or a detail recognizable from the street.
+    if ([5,16].includes(index)) {
+      detail('#643243',0,1.85,front+.33,width*.87,.43,.67);
+      detail('#e6a965',0,1.86,front+.69,width*.76,.29,.08, true);
+      detail('#774255',0,2.27,front+.1,1.16,.42,.12);
+      for (let bulb=-6;bulb<=6;bulb++) {
+        detail('#ffd884',bulb*.2,1.65,front+.72,.07,.07,.06,true);
+      }
+    } else if (index === 12) {
+      for (let floor=0;floor<2;floor++) {
+        for (let window=-1;window<=1;window++) {
+          detail(trim,window*.96,2.1+floor*.9,front,.55,.69,.09);
+          detail('#f7c383',window*.96,2.1+floor*.9,front+.07,.39,.53,.05,true);
+        }
+      }
+      detail('#3d383b',0,1.67,front+.37,1.5,.14,.93);
+      detail('#d2af83',-.58,.94,front+.69,.09,1.4,.09);
+      detail('#d2af83',.58,.94,front+.69,.09,1.4,.09);
+    } else if (index === 23) {
+      detail('#c8b5a8',0,.28,front+.64,1.25,.15,.78);
+      detail('#ad9488',0,.4,front+.49,1.17,.14,.61);
+      const [wx,wz] = transform(0,front+.18);
+      piece(sphere,pineGreen,wx,1.03,wz,.16,.16,.045);
+      light(wx,1.0,wz+.037,.044,'#d56d68');
+    } else {
+      for (const side of [-1,1]) {
+        const u = side*width*.29;
+        detail('#6a5147',u,.56,front+.28,.83,.19,.26);
+        const flower = index === 1 || index === 2 ? '#ec9b9e' : '#c36f5f';
+        for (let pot=-1;pot<=1;pot++) {
+          const [px,pz] = transform(u+pot*.24,front+.29);
+          piece(sphere,pot === 0 ? flower : pineGreen,px,.72,pz,.12,.14,.12);
+        }
+      }
+      if ([7,11,18,20,21].includes(index)) {
+        detail('#6b4b45',.72,1.9,front+.25,.12,.13,.49);
+        detail(accent,.73,1.76,front+.48,.12,.36,.37);
+        detail('#e2b584',.80,1.76,front+.48,.03,.25,.27,true);
+        detail('#9c6752',-1.27,.55,front+.51,.57,.56,.46);
+        detail('#d8ae7d',-1.27,.69,front+.75,.50,.09,.045);
+      }
+    }
     for (let bulb = 0; bulb < 10; bulb++) {
       const u = (bulb-4.5)*width*.097;
       const [px,pz] = transform(u,front+.17);
@@ -175,9 +237,9 @@ export function buildTown(scene) {
     for (let n = 0; n < 13; n++) {
       const scale = .58 + (n*11%9)*.09;
       pine(side*(18.2+(n%2)*.48),n*2.5-15,scale);
-      if (n < 9) pine((n-4)*4.1,side*15.25,scale*.86);
+      const x = (n-4)*4.1;
+      if (n < 9 && (side < 0 || x > -2)) pine(x,side*15.6,scale*.86);
     }
-    for (const z of [-10,-5,5,10]) lamp(side*8.65,z);
   }
   for (const {geometry,color,luminous,matrices} of bundles.values()) {
     const material = luminous ? new THREE.MeshBasicMaterial({color}) : new THREE.MeshStandardMaterial({color,roughness:.89});

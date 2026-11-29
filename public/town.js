@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import {canvasRenderer} from './town-canvas.js?v=2';
 import {places} from './town-layout.js';
-import {addSnow, buildTown} from './town-scene.js';
+import {addSnow, buildTown} from './town-scene.js?v=3';
 
 const sceneHost = document.getElementById('scene');
 const menu = document.getElementById('places');
@@ -53,11 +53,11 @@ function startScene() {
   renderer.domElement.setAttribute('aria-hidden','true');
 
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight('#dbe8ff','#7c6882',2.15));
-  const moon = new THREE.DirectionalLight('#a4c0fa',2.5);
+  scene.add(new THREE.HemisphereLight('#dbe8ff','#7c6882',1.68));
+  const moon = new THREE.DirectionalLight('#a4c0fa',1.72);
   moon.position.set(-13,20,-4);
   scene.add(moon);
-  const street = new THREE.DirectionalLight('#ffc896',.95);
+  const street = new THREE.DirectionalLight('#ffc896',.76);
   street.position.set(5,7,12);
   scene.add(street);
   const buildings = buildTown(scene);
