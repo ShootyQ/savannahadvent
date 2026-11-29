@@ -121,8 +121,11 @@ async function refresh() {
     el('gate').hidden = result.status !== 401;
     calendar.hidden = !result.ok;
     if (result.ok) {
-      state = await result.json();
-      render();
+      const updated = await result.json();
+      const changed = !state || state.latest !== updated.latest ||
+        state.complete !== updated.complete || state.today !== updated.today;
+      state = updated;
+      if (changed) render();
     } else if (result.status !== 401) {
       status.textContent = 'The town is still getting ready.';
     }
