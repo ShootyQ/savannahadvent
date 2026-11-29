@@ -1,0 +1,1 @@
+{"name":"savannahadvent","private":true,"type":"module","scripts":{"build":"node scripts/build.mjs","test":"node --test","start":"node scripts/preview.mjs"}}

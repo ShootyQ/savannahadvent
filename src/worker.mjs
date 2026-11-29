@@ -1,0 +1,78 @@
+const decoder = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit'
+});
+const encoder = new TextEncoder();
+const YEAR = 2026;
+const SESSION_SECONDS = 45 * 86400;
+
+export function unlocked(date) {
+  const parts = Object.fromEntries(decoder.formatToParts(date).map(({type, value}) => [type, Number(value)]));
+  if (parts.year < YEAR || (parts.year === YEAR && parts.month < 12)) return 0;
+  return parts.year > YEAR ? 24 : Math.min(24, parts.day);
+}
+
+function response(body, status = 200, headers = {}) {
+  return new Response(body, {status, headers: {
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Robots-Tag': 'noindex, nofollow',
+    'Referrer-Policy': 'no-referrer',
+    'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    ...headers
+  }});
+}
+
+const json = (data, status, headers) => response(JSON.stringify(data), status, {
+  'Content-Type': 'application/json; charset=utf-8', ...headers
+});
+
+async function sign(secret, value) {
+  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
+  const bytes = await crypto.subtle.sign('HMAC', key, encoder.encode(value));
+  return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function equal(a, b) {
+  if (a.length !== b.length) return false;
+  let difference = 0;
+  for (let i = 0; i < a.length; i++) difference |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return difference === 0;
+}
+
+export function calendar(assets, clock = () => new Date()) {
+  return {
+    async fetch(request, env = {}) {
+      const url = new URL(request.url);
+      const now = clock();
+      const {ADVENT_PASSPHRASE: passphrase, ADVENT_SESSION_KEY: secret} = env;
+      const asset = assets[url.pathname === '/' ? '/index.html' : url.pathname];
+      if (request.method === 'GET' && asset && !url.pathname.startsWith('/shop/')) {
+        return response(asset.body, 200, {'Content-Type': asset.type});
+      }
+      if (!url.pathname.startsWith('/api/') && !url.pathname.startsWith('/shop/')) return response(null, 404);
+      if (!passphrase || !secret) return json({error: 'The calendar is being prepared.'}, 503);
+      if (url.pathname === '/api/login' && request.method === 'POST') {
+        if (request.headers.get('Origin') && request.headers.get('Origin') !== url.origin) return json({}, 403);
+        let input;
+        try { input = (await request.json()).passphrase; } catch { return json({}, 400); }
+        if (typeof input !== 'string' || input.length > 256 ||
+          !equal(await sign(secret, input), await sign(secret, passphrase))) return json({error: 'Try the passphrase again.'}, 401);
+        const expiry = String(Math.floor(now.getTime() / 1000) + SESSION_SECONDS);
+        const token = expiry + '.' + await sign(secret, 'advent:' + expiry);
+        return json({}, 200, {'Set-Cookie': 'advent=' + token + '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=' + SESSION_SECONDS});
+      }
+      if (request.method !== 'GET') return response(null, 405);
+      const cookie = request.headers.get('Cookie')?.match(/(?:^|;\s*)advent=(\d+)\.([a-f0-9]{64})(?:;|$)/);
+      if (!cookie || Number(cookie[1]) <= now.getTime() / 1000 ||
+        !equal(cookie[2], await sign(secret, 'advent:' + cookie[1]))) return json({}, 401);
+      const latest = unlocked(now);
+      if (url.pathname === '/api/state') return json({latest, complete: latest === 24 && now >= new Date('2026-12-25T05:00:00Z')});
+      const match = url.pathname.match(/^\/(api\/door\/|shop\/)([1-9]|1\d|2[0-4])$/);
+      if (!match || Number(match[2]) > latest) return response(null, 404);
+      if (match[1] === 'shop/') return asset ? response(asset.body, 200, {'Content-Type': asset.type}) : response(null, 404);
+      const entry = JSON.parse(env.ADVENT_REVEALS || '[]')[Number(match[2]) - 1];
+      if (!entry) return json({error: 'This surprise is still being prepared.'}, 503);
+      return json({shop: entry[0], gift: entry[1], copy: entry[2], art: '/shop/' + match[2]});
+    }
+  };
+}
