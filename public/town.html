@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#101a2a">
+<title>Winter in Savannah · 24 Doors, All Yours</title>
+<link rel="stylesheet" href="./town.css">
+<script type="module" src="./town.js"></script>
+</head>
+<body>
+<main class="map">
+  <div id="scene" class="scene" tabindex="0" aria-label="Isometric town. Arrow keys pan, plus and minus zoom, and Home resets the view."></div>
+  <header class="masthead">
+    <a class="back" href="./">‹ Advent calendar</a>
+    <h1>Winter in <em>Savannah</em></h1>
+  </header>
+  <div class="tools" aria-label="Map view">
+    <button id="zoom-in" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+    <button id="zoom-out" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+    <button id="reset" type="button" title="Reset view" aria-label="Reset view">⌂</button>
+  </div>
+  <section class="guide" aria-label="Explore the town">
+    <label for="places">Find a building</label>
+    <select id="places"><option value="">All buildings</option></select>
+    <p id="hint">Drag to pan. Scroll or pinch to zoom.</p>
+  </section>
+  <aside id="building-label" role="status" class="building-label" hidden>
+    <div><span>YOU FOUND</span><strong id="building-name"></strong></div>
+    <button id="clear" type="button" aria-label="Dismiss building label">×</button>
+  </aside>
+</main>
+</body>
+</html>

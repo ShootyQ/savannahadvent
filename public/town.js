@@ -1,0 +1,243 @@
+import * as THREE from './vendor/three.module.min.js';
+import {places} from './town-layout.js';
+import {addSnow, buildTown} from './town-scene.js';
+
+const sceneHost = document.getElementById('scene');
+const menu = document.getElementById('places');
+const label = document.getElementById('building-label');
+const title = document.getElementById('building-name');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let selectBuilding = () => {};
+let clearBuilding = () => {};
+places.forEach(([name], index) => menu.add(new Option(name, String(index))));
+menu.addEventListener('change', () => {
+  if (!menu.value) {
+    label.hidden = true;
+    clearBuilding();
+    return;
+  }
+  showBuilding(Number(menu.value));
+  selectBuilding(Number(menu.value));
+});
+document.getElementById('clear').addEventListener('click', () => {
+  label.hidden = true;
+  menu.value = '';
+  clearBuilding();
+  menu.focus();
+});
+
+function showBuilding(index) {
+  menu.value = String(index);
+  title.textContent = places[index][0];
+  label.hidden = false;
+}
+
+function startScene() {
+  const renderer = new THREE.WebGLRenderer({antialias:true, alpha:false});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+  renderer.setClearColor('#151e32');
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.25;
+  sceneHost.append(renderer.domElement);
+  sceneHost.classList.add('ready');
+  renderer.domElement.setAttribute('aria-hidden','true');
+
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight('#dbe8ff','#7c6882',2.15));
+  const moon = new THREE.DirectionalLight('#a4c0fa',2.5);
+  moon.position.set(-13,20,-4);
+  scene.add(moon);
+  const street = new THREE.DirectionalLight('#ffc896',.95);
+  street.position.set(5,7,12);
+  scene.add(street);
+  const buildings = buildTown(scene);
+  const snowfall = addSnow(scene);
+  const marker = new THREE.Mesh(
+    new THREE.RingGeometry(.62,.79,32),
+    new THREE.MeshBasicMaterial({color:'#ffdc9b',side:THREE.DoubleSide})
+  );
+  marker.rotation.x = -Math.PI/2;
+  marker.visible = false;
+  scene.add(marker);
+
+  const camera = new THREE.OrthographicCamera(-1,1,1,-1,.1,200);
+  const target = new THREE.Vector3();
+  const offset = new THREE.Vector3(39,36,39);
+  const ray = new THREE.Raycaster();
+  const ground = new THREE.Plane(new THREE.Vector3(0,1,0),0);
+  const pointers = new Map();
+  let moved = false;
+  let previousTime;
+  let frame = 0;
+
+  function render() {
+    renderer.render(scene,camera);
+  }
+
+  function placeCamera() {
+    camera.position.copy(target).add(offset);
+    camera.lookAt(target);
+    camera.updateMatrixWorld();
+    camera.updateProjectionMatrix();
+    if (reducedMotion.matches) render();
+  }
+
+  function resize() {
+    const {clientWidth:width,clientHeight:height} = sceneHost;
+    if (!width || !height) return;
+    const aspect = width / height;
+    const span = Math.max(21,26/aspect);
+    camera.left = -span*aspect;
+    camera.right = span*aspect;
+    camera.top = span;
+    camera.bottom = -span;
+    renderer.setSize(width,height,false);
+    placeCamera();
+  }
+
+  function point(clientX,clientY) {
+    const rect = sceneHost.getBoundingClientRect();
+    return new THREE.Vector2(2*(clientX-rect.left)/rect.width-1,1-2*(clientY-rect.top)/rect.height);
+  }
+
+  function groundAt(clientX,clientY) {
+    ray.setFromCamera(point(clientX,clientY),camera);
+    return ray.ray.intersectPlane(ground,new THREE.Vector3());
+  }
+
+  function pan(from,to) {
+    const start = groundAt(from.x,from.y);
+    const end = groundAt(to.x,to.y);
+    if (start && end) {
+      target.add(start.sub(end)).clamp(new THREE.Vector3(-25,0,-23),new THREE.Vector3(25,0,23));
+      placeCamera();
+    }
+  }
+
+  function zoom(scale,x,y) {
+    const rect = sceneHost.getBoundingClientRect();
+    const atX = x ?? rect.left+rect.width/2;
+    const atY = y ?? rect.top+rect.height/2;
+    const start = groundAt(atX,atY);
+    camera.zoom = THREE.MathUtils.clamp(camera.zoom*scale,.68,4.5);
+    placeCamera();
+    const end = groundAt(atX,atY);
+    if (start && end) {
+      target.add(start.sub(end)).clamp(new THREE.Vector3(-25,0,-23),new THREE.Vector3(25,0,23));
+      placeCamera();
+    }
+  }
+
+  function reset() {
+    target.set(0,0,0);
+    camera.zoom = 1;
+    placeCamera();
+  }
+
+  function identify(hit) {
+    showBuilding(hit.index);
+    marker.position.set(hit.x,hit.height+.24,hit.z);
+    marker.visible = true;
+    if (reducedMotion.matches) render();
+  }
+
+  selectBuilding = index => {
+    const hit = buildings[index].userData;
+    target.set(hit.x,0,hit.z);
+    camera.zoom = Math.max(camera.zoom,2.2);
+    identify(hit);
+    placeCamera();
+  };
+  clearBuilding = () => {
+    marker.visible = false;
+    if (reducedMotion.matches) render();
+  };
+
+  sceneHost.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || pointers.size >= 2) return;
+    if (!pointers.size) moved = false;
+    else moved = true;
+    pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    sceneHost.setPointerCapture(event.pointerId);
+  });
+  sceneHost.addEventListener('pointermove', event => {
+    const from = pointers.get(event.pointerId);
+    if (!from) return;
+    const to = {x:event.clientX,y:event.clientY};
+    if (pointers.size === 2) {
+      const other = [...pointers.entries()].find(([id]) => id !== event.pointerId)[1];
+      const start = {x:(from.x+other.x)/2,y:(from.y+other.y)/2};
+      const end = {x:(to.x+other.x)/2,y:(to.y+other.y)/2};
+      pan(start,end);
+      const previous = Math.hypot(from.x-other.x,from.y-other.y);
+      if (previous > 4) zoom(Math.hypot(to.x-other.x,to.y-other.y)/previous,end.x,end.y);
+    } else {
+      if (!moved && Math.hypot(to.x-from.x,to.y-from.y) < 5) return;
+      moved = true;
+      pan(from,to);
+    }
+    pointers.set(event.pointerId,to);
+    sceneHost.classList.add('dragging');
+  });
+  function finish(event) {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.delete(event.pointerId);
+    if (!pointers.size) sceneHost.classList.remove('dragging');
+    if (event.type !== 'pointerup' || moved) return;
+    ray.setFromCamera(point(event.clientX,event.clientY),camera);
+    const hit = ray.intersectObjects(buildings,false)[0];
+    if (hit) identify(hit.object.userData);
+  }
+  sceneHost.addEventListener('pointerup',finish);
+  sceneHost.addEventListener('pointercancel',finish);
+  sceneHost.addEventListener('lostpointercapture',finish);
+  sceneHost.addEventListener('wheel',event => {
+    event.preventDefault();
+    const units = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? sceneHost.clientHeight : 1;
+    zoom(Math.exp(-event.deltaY*units*.0015),event.clientX,event.clientY);
+  },{passive:false});
+  sceneHost.addEventListener('keydown',event => {
+    const direction = {ArrowLeft:[45,0],ArrowRight:[-45,0],ArrowUp:[0,45],ArrowDown:[0,-45]}[event.key];
+    if (direction) {
+      const rect = sceneHost.getBoundingClientRect();
+      const center = {x:rect.left+rect.width/2,y:rect.top+rect.height/2};
+      pan(center,{x:center.x+direction[0],y:center.y+direction[1]});
+    } else if (event.key === '+' || event.key === '=') zoom(1.25);
+    else if (event.key === '-') zoom(.8);
+    else if (event.key === 'Home') reset();
+    else return;
+    event.preventDefault();
+  });
+  document.getElementById('zoom-in').addEventListener('click',() => zoom(1.25));
+  document.getElementById('zoom-out').addEventListener('click',() => zoom(.8));
+  document.getElementById('reset').addEventListener('click',reset);
+  new ResizeObserver(resize).observe(sceneHost);
+
+  function animate(time) {
+    snowfall(Math.min((time-(previousTime ?? time))/1000,.05));
+    previousTime = time;
+    render();
+    frame = requestAnimationFrame(animate);
+  }
+
+  function updateAnimation() {
+    cancelAnimationFrame(frame);
+    previousTime = undefined;
+    if (!reducedMotion.matches && !document.hidden) frame = requestAnimationFrame(animate);
+    else render();
+  }
+
+  reducedMotion.addEventListener('change',updateAnimation);
+  document.addEventListener('visibilitychange',updateAnimation);
+  resize();
+  updateAnimation();
+}
+
+try {
+  startScene();
+} catch (error) {
+  console.warn('3D rendering unavailable',error);
+  document.querySelector('.tools').hidden = true;
+  document.getElementById('hint').textContent = '3D is unavailable on this device. Choose a building to see its name.';
+}

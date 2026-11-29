@@ -56,3 +56,6 @@ h2{font-size:clamp(2rem,7vw,3.25rem);font-weight:400;margin:.15em 0}
 .marker{padding:0;border:0;pointer-events:auto;z-index:1}
 .shop{width:min(100%,clamp(12rem,40vh,21rem));margin:auto}
 .doorway{left:var(--door-x,50%);bottom:var(--door-y,13%);width:var(--door-w,12%);height:var(--door-h,23%)}
+.explore{position:absolute;z-index:3;top:1rem;left:1rem;color:#fff4df;background:#111927dc;border:1px solid #deb98270;border-radius:999px;padding:.7rem 1rem;text-decoration:none;font:.85rem system-ui,sans-serif}
+.explore:focus-visible{outline:2px solid white;outline-offset:4px}
+@media(max-width:680px){.explore{top:auto;bottom:.45rem;left:.45rem}}
