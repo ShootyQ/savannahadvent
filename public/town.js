@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
+import {canvasRenderer} from './town-canvas.js';
 import {places} from './town-layout.js';
 import {addSnow, buildTown} from './town-scene.js';
 
@@ -33,12 +34,20 @@ function showBuilding(index) {
 }
 
 function startScene() {
-  const renderer = new THREE.WebGLRenderer({antialias:true, alpha:false});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
-  renderer.setClearColor('#151e32');
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.25;
+  let renderer;
+  let software = false;
+  try {
+    renderer = new THREE.WebGLRenderer({antialias:true,alpha:false});
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+    renderer.setClearColor('#151e32');
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+  } catch {
+    software = true;
+    renderer = canvasRenderer();
+    sceneHost.classList.add('software');
+  }
   sceneHost.append(renderer.domElement);
   sceneHost.classList.add('ready');
   renderer.domElement.setAttribute('aria-hidden','true');
@@ -70,9 +79,18 @@ function startScene() {
   let moved = false;
   let previousTime;
   let frame = 0;
+  let pendingRender = 0;
 
   function render() {
     renderer.render(scene,camera);
+  }
+
+  function requestRender() {
+    if (pendingRender) return;
+    pendingRender = requestAnimationFrame(() => {
+      pendingRender = 0;
+      render();
+    });
   }
 
   function placeCamera() {
@@ -80,7 +98,7 @@ function startScene() {
     camera.lookAt(target);
     camera.updateMatrixWorld();
     camera.updateProjectionMatrix();
-    if (reducedMotion.matches) render();
+    if (software || reducedMotion.matches) requestRender();
   }
 
   function resize() {
@@ -139,7 +157,8 @@ function startScene() {
     showBuilding(hit.index);
     marker.position.set(hit.x,hit.height+.24,hit.z);
     marker.visible = true;
-    if (reducedMotion.matches) render();
+    sceneHost.setAttribute('data-selected',hit.name);
+    if (software || reducedMotion.matches) requestRender();
   }
 
   selectBuilding = index => {
@@ -151,7 +170,8 @@ function startScene() {
   };
   clearBuilding = () => {
     marker.visible = false;
-    if (reducedMotion.matches) render();
+    sceneHost.removeAttribute('data-selected');
+    if (software || reducedMotion.matches) requestRender();
   };
 
   sceneHost.addEventListener('pointerdown', event => {
@@ -224,7 +244,7 @@ function startScene() {
   function updateAnimation() {
     cancelAnimationFrame(frame);
     previousTime = undefined;
-    if (!reducedMotion.matches && !document.hidden) frame = requestAnimationFrame(animate);
+    if (!software && !reducedMotion.matches && !document.hidden) frame = requestAnimationFrame(animate);
     else render();
   }
 
