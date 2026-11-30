@@ -57,6 +57,7 @@ export function canvasRenderer() {
     const light = new THREE.Vector3(-.35,.7,.55).normalize();
     const color = new THREE.Color();
     const polygons = [];
+    const tint = new THREE.Color();
     scene.traverse(mesh => {
       if (!mesh.isInstancedMesh) return;
       const position = mesh.geometry.attributes.position;
@@ -66,6 +67,7 @@ export function canvasRenderer() {
         ground = createGround(mesh.geometry,transform);
         return;
       }
+      const colors = mesh.geometry.attributes.color;
       const count = indices?.count ?? position.count;
       for (let instance = 0; instance < mesh.count; instance++) {
         mesh.getMatrixAt(instance,transform);
@@ -83,7 +85,14 @@ export function canvasRenderer() {
           normal.crossVectors(a.subVectors(q,p),b.subVectors(r,p)).normalize();
           if (normal.z < .0001) continue;
           const brightness = mesh.material.isMeshBasicMaterial ? 1.12 : .55 + .47*Math.max(0,normal.dot(light));
-          const fill = '#' + color.copy(mesh.material.color).multiplyScalar(brightness).getHexString();
+          color.copy(mesh.material.color);
+          if (colors) {
+            tint.setRGB((colors.getX(i)+colors.getX(j)+colors.getX(k))/3,
+              (colors.getY(i)+colors.getY(j)+colors.getY(k))/3,
+              (colors.getZ(i)+colors.getZ(j)+colors.getZ(k))/3);
+            color.multiply(tint);
+          } else color.multiplyScalar(brightness);
+          const fill = '#' + color.getHexString();
           polygons.push({p,q,r,fill,groundLayer,z:(p.z+q.z+r.z)/3});
         }
       }
