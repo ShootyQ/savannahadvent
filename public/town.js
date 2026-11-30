@@ -1,15 +1,15 @@
 import * as THREE from './vendor/three.module.min.js';
 import {canvasRenderer} from './town-canvas.js?v=8';
-import {adventStops, places, townWidth, townDepth} from './town-layout.js?v=7';
-import {buildTown} from './town-scene.js?v=9';
-import {connectMusic} from './music.js';
-import {makeSnow} from './snowfall.js';
+import {adventStops, places, townWidth, townDepth} from './town-layout.js?v=10';
+import {buildTown} from './town-scene.js?v=10';
+import {connectMusic} from './music.js?v=10';
+import {makeSnow} from './snowfall.js?v=10';
 
 const sceneHost = document.getElementById('scene');
 const menu = document.getElementById('places');
 const label = document.getElementById('building-label');
 const title = document.getElementById('building-name');
-makeSnow(document.querySelector('.snow'),72);
+makeSnow(document.querySelector('.snow'),132);
 connectMusic(document.getElementById('sound'));
 let selectBuilding = () => {};
 let clearBuilding = () => {};

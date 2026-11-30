@@ -1,8 +1,8 @@
 import * as THREE from './vendor/three.module.min.js';
-import {adventStops, places, sitePoint} from './town-layout.js?v=7';
-import {buildOutskirts} from './town-outskirts.js?v=9';
+import {adventStops, places, sitePoint} from './town-layout.js?v=10';
+import {buildOutskirts} from './town-outskirts.js?v=10';
 import {createHouseBuilder} from './town-houses.js';
-import {buildStreets} from './town-streets.js?v=8';
+import {buildStreets} from './town-streets.js?v=10';
 
 export function buildTown(scene) {
   const box = new THREE.BoxGeometry();

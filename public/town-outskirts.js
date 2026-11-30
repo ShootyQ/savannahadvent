@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
-import {approachHomes,approachRoad,sitePoint} from './town-layout.js?v=7';
-import {curve,railPoints,ribbon} from './town-streets.js?v=8';
+import {approachHomes,approachRoad,sitePoint} from './town-layout.js?v=10';
+import {curve,railPoints,ribbon} from './town-streets.js?v=10';
 
 const night = new THREE.Color('#151e32');
 const snow = new THREE.Color('#e0e8ef');
@@ -176,9 +176,9 @@ export function buildOutskirts({piece,block,lamp,oak,gable,cone,cylinder,sphere,
     }
   }
   smallBuilding(-137,523,2.2,1.28,1.31,-.64,'#a1aab9','#e2a975');
-  const cottages = [[-44,730,.42],[-176,794,-.1],[-293,842,.19],[1331,929,.1],
-    [1408,974,-.2],[1512,917,.12],[1592,837,.3],[1661,231,-.15],[1732,245,-.09],
-    [1363,-122,.25],[1481,-162,-.11],[1553,-95,.27]];
+  const cottages = [[-44,730,.42],[-166,796,-.1],[-299,829,.19],[1331,929,.1],
+    [1408,974,-.2],[1512,917,.12],[1604,862,.3],[1668,238,-.15],[1732,245,-.09],
+    [1363,-122,.25],[1476,-155,-.11],[1542,-98,.27]];
   cottages.forEach(([px,py,angle],variant) => {
     const [x,z] = sitePoint(px,py);
     house({x,z,angle,variant,width:1.67,depth:1.37,quiet:true});

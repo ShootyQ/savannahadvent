@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import {sitePoint} from './town-layout.js?v=7';
+import {sitePoint} from './town-layout.js?v=10';
 
 const loop = [[450,328],[503,297],[637,283],[792,289],[937,307],[981,323],[1005,371],
   [1012,434],[997,510],[909,521],[769,524],[627,515],[508,521],[451,526],[429,477],[430,406]];

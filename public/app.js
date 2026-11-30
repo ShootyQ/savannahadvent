@@ -1,5 +1,5 @@
-import {connectMusic} from './music.js';
-import {makeSnow} from './snowfall.js';
+import {connectMusic} from './music.js?v=10';
+import {makeSnow} from './snowfall.js?v=10';
 
 const el = id => document.getElementById(id);
 const calendar = el('calendar');
@@ -19,7 +19,7 @@ let nextDoor;
 const music = connectMusic(el('sound'));
 try { opened = new Set(JSON.parse(localStorage.getItem('advent-opened') || '[]')); } catch {}
 
-makeSnow(document.querySelector('.snow'),56);
+makeSnow(document.querySelector('.snow'),100);
 
 let audio;
 let bus;
