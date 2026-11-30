@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import {canvasRenderer} from './town-canvas.js?v=8';
 import {adventStops, places, townWidth, townDepth} from './town-layout.js?v=10';
-import {buildTown} from './town-scene.js?v=11';
+import {buildTown} from './town-scene.js?v=12';
 import {connectMusic} from './music.js?v=10';
 import {makeSnow} from './snowfall.js?v=11';
 

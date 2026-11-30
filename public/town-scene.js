@@ -2,6 +2,7 @@ import * as THREE from './vendor/three.module.min.js';
 import {adventStops, places, sitePoint} from './town-layout.js?v=10';
 import {buildOutskirts} from './town-outskirts.js?v=10';
 import {createShopfront,storefronts} from './town-shops.js';
+import {createTownTree,treeTopper,treeVarieties} from './town-trees.js';
 import {createHouseBuilder} from './town-houses.js';
 import {buildStreets} from './town-streets.js?v=10';
 
@@ -49,7 +50,7 @@ export function buildTown(scene) {
       }
     }
     if (festive) {
-      light(x,3.53*scale,z,.18*scale,'#ffe5a3');
+      piece(treeTopper(),'#ffe2a1',x,3.52*scale,z,.223*scale,.223*scale,.29*scale,.39,true);
       const star = new THREE.PointLight('#ffae58', 22, 12, 2);
       star.position.set(x,2.1*scale,z);
       scene.add(star);
@@ -106,12 +107,20 @@ export function buildTown(scene) {
     [1273,719],[1304,627],[1185,659],[1189,744],[1086,755],[1021,752],
     [860,748],[804,758],[747,731],[663,748],[532,725],[467,757],[329,759],[57,719]
   ];
-  treePlots.forEach(([x,z],i) => oak(x,z,.61+(i*17%10)*.067));
-  for (const [px,py] of [[67,114],[169,120],[340,117],[532,104],[813,71],[1069,104],
+  const plant = createTownTree({piece,cone,cylinder,canopy:treeCanopy});
+  treePlots.forEach(([px,py],i) => {
+    const [x,z] = sitePoint(px,py);
+    const park = i<26;
+    const kind = treeVarieties[(i+Math.floor(i/treeVarieties.length)*3)%treeVarieties.length];
+    plant(x,z,(park ? .78 : .65)+(i*17%10)*.048,kind,i,park);
+  });
+  const streetTrees = [[67,114],[169,120],[340,117],[532,104],[813,71],[1069,104],
     [1284,212],[1480,196],[37,756],[167,758],[375,704],[577,760],[961,755],[1164,607],
-    [1439,665],[1480,755],[1456,336],[308,597],[418,547],[903,550],[987,652]]) {
-    pine(...sitePoint(px,py),.71);
-  }
+    [1439,665],[1480,755],[1456,336],[308,597],[418,547],[903,550],[987,652]];
+  streetTrees.forEach(([px,py],i) => {
+    const [x,z] = sitePoint(px,py);
+    plant(x,z,.70+(i%4)*.045,['spruce','cypress','holly'][i%3],i+treePlots.length,i>15);
+  });
   for (const [px,py] of [[673,385],[798,389],[770,447],[686,445],[246,698],[287,665]]) {
     const [x,z] = sitePoint(px,py);
     block('#765951',x,.35,z,.96,.14,.33);
