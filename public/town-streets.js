@@ -1,18 +1,20 @@
 import * as THREE from './vendor/three.module.min.js';
-import {sitePoint} from './town-layout.js?v=4';
+import {sitePoint} from './town-layout.js?v=7';
 
 const loop = [[450,328],[503,297],[637,283],[792,289],[937,307],[981,323],[1005,371],
   [1012,434],[997,510],[909,521],[769,524],[627,515],[508,521],[451,526],[429,477],[430,406]];
+const loopWidth = 1.67;
 const streets = [
-  {points:loop, closed:true, width:1.67},
+  {points:loop, closed:true, width:loopWidth},
   {points:[[451,327],[426,265],[418,203],[433,153],[474,134],[547,145],[616,152],[692,147],[762,155],[852,148],[942,148],[1038,155],[1100,143],[1174,110],[1217,74],[1220,4]],width:1.13},
   {points:[[452,326],[425,286],[391,244],[403,179],[365,154],[300,181],[238,217],[195,216],[146,195],[104,173],[53,176],[8,178]],width:1.11},
   {points:[[237,217],[231,289],[231,385],[238,475],[247,560],[264,600],[221,629],[162,634],[95,650],[8,664]],width:1.08},
   {points:[[451,522],[409,574],[383,617],[395,675],[459,729],[506,776]],width:1.21},
-  {points:[[258,606],[319,621],[380,618],[424,606]],width:.95},
+  {points:[[258,606],[319,621],[383,617]],width:.95},
   {points:[[162,634],[173,710],[255,743],[326,720],[375,686],[381,620]],width:.78},
-  {points:[[506,776],[592,775],[663,761],[707,726],[739,662],[755,619]],width:.93},
-  {points:[[708,728],[786,734],[855,700],[945,683],[1033,668]],width:.79},
+  {points:[[506,776],[592,775],[663,761],[707,726],[739,662],[748,642],[746,624]],width:.93},
+  {points:[[746,624],[734,599],[728,575],[730,548],[731,522]],width:.69},
+  {points:[[708,728],[786,734],[855,700],[945,683],[1034,669]],width:.79},
   {points:[[991,513],[1028,557],[1056,623],[1033,669],[1057,729],[1065,786]],width:1.32},
   {points:[[988,332],[1039,259],[1077,176],[1125,119]],width:1.43},
   {points:[[1519,241],[1428,231],[1365,241],[1295,276],[1265,330],[1261,401],[1240,467],[1230,535],[1263,580],[1326,591],[1378,604],[1458,584],[1520,541]],width:1.17},
@@ -26,16 +28,37 @@ const streets = [
   {points:[[1416,111],[1451,56],[1478,9]],width:.66}
 ];
 
-const tracks = [[-500,758],[-366,677],[-248,562],[-156,493],[-70,453],[8,445],[137,445],[237,445],[278,470],[307,552],[357,599],[429,618],
-  [636,621],[924,622],[1084,615],[1170,573],[1244,543],[1341,523],[1423,501],[1527,497],[1646,511],[1755,565],[1842,642],[1950,725]];
+const tracks = [[-795,1050],[-654,892],[-500,758],[-366,677],[-248,562],[-156,493],[-70,453],[8,445],[137,445],[237,445],[278,470],[307,552],[357,599],[429,618],
+  [636,621],[924,622],[1084,615],[1170,573],[1244,543],[1341,523],[1423,501],[1527,497],[1646,511],[1755,565],[1842,642],[1950,725],[2088,796],[2240,829],[2392,890]];
 
 const parkPaths = [
-  [[453,389],[507,420],[582,427],[666,411],[732,397],[829,403],[914,435],[990,411]],
-  [[550,512],[596,463],[582,427],[604,374],[682,330],[737,308]],
-  [[706,517],[722,467],[732,397],[712,352],[689,324]],
-  [[823,519],[841,468],[813,435],[732,397],[790,355],[914,322]],
-  [[954,515],[957,479],[914,435],[829,403]]
+  {points:[[453,389],[507,420],[582,427],[666,411],[732,397],[829,403],[914,435],[990,411]],connections:['crosswalk','crosswalk']},
+  {points:[[550,512],[596,463],[582,427],[604,374],[682,330],[737,308]],connections:['crosswalk','crosswalk']},
+  {points:[[706,517],[722,467],[732,397],[712,352],[689,324]],connections:['sidewalk','sidewalk']},
+  {points:[[823,519],[841,468],[813,435],[732,397],[790,355],[914,322]],connections:['crosswalk','sidewalk']},
+  {points:[[954,515],[957,479],[914,435],[829,403]],connections:['sidewalk',null]}
 ];
+
+function parkJunction(road,point,sidewalkInset) {
+  const [x,z] = sitePoint(...point);
+  const target = new THREE.Vector3(x,0,z);
+  let parameter = 0;
+  let best = Infinity;
+  for (let i=0;i<800;i++) {
+    const t = i/800;
+    const distance = road.getPointAt(t).distanceToSquared(target);
+    if (distance < best) {
+      parameter = t;
+      best = distance;
+    }
+  }
+  const center = road.getPointAt(parameter);
+  const tangent = road.getTangentAt(parameter);
+  // The road travels clockwise in plan, so this normal points toward the park.
+  const inward = new THREE.Vector3(-tangent.z,0,tangent.x);
+  const sidewalk = center.clone().addScaledVector(inward,loopWidth/2+sidewalkInset);
+  return {center,tangent,inward,sidewalk};
+}
 
 export function curve(points, closed = false) {
   return new THREE.CatmullRomCurve3(points.map(([px,py]) => {
@@ -84,19 +107,42 @@ export function buildStreets(piece,block,lamp) {
     add(ribbon(path,width+.52),'#cbcbca',.056);
     add(ribbon(path,width),closed ? '#655b61' : '#747078',.071);
   }
-  for (const path of parkPaths) add(ribbon(curve(path),.36),'#e5d5bf',.081);
+  const parkRoad = curve(loop,true);
+  for (const {points,connections} of parkPaths) {
+    const path = curve(points);
+    for (const end of [0,1]) {
+      const index = end ? path.points.length-1 : 0;
+      const connection = connections[end];
+      if (!connection) continue;
+      // Keep the ends at the inner curb. The zebra stripes carry the route across.
+      const {center,tangent,inward,sidewalk} = parkJunction(parkRoad,points[index],.13);
+      path.points[index] = sidewalk;
+      if (connection !== 'crosswalk') continue;
+      for (let stripe=-2;stripe<=2;stripe++) {
+        const p = center.clone().addScaledVector(tangent,stripe*.12);
+        block('#e1dfd7',p.x,.078,p.z,.067,.012,loopWidth-.15,
+          Math.atan2(inward.x,inward.z));
+      }
+    }
+    add(ribbon(path,.36),'#e5d5bf',.08);
+  }
   add(ribbon(curve([[191,671],[232,650],[283,650],[324,677],[302,708],[249,712],[206,696]],true),
     .32),'#decfbc',.082);
 
   const rail = curve(tracks);
   add(ribbon(rail,.76),'#b8a9a6',.088);
-  for (const side of [-1,1]) add(ribbon(rail,.047,side*.26),'#6a4448',.112);
+  for (const side of [-1,1]) add(ribbon(rail,.047,side*.26),'#6a4448',.119);
   const ties = Math.floor(rail.getLength()*2.5);
   for (let i=0;i<=ties;i++) {
     const t=i/ties;
     const p=rail.getPointAt(t);
     const axis=rail.getTangentAt(t);
     block('#776363',p.x,.099,p.z,.65,.027,.079,Math.atan2(-axis.x,-axis.z));
+  }
+  for (const [px,py,angle,width] of [[237,445,0,1.07],[384,615,.48,1.15],[746,621,-.35,.77],
+    [1055,616,.19,1.28],[1233,550,.52,1.12]]) {
+    const [x,z] = sitePoint(px,py);
+    block('#90878a',x,.113,z,width,.008,.94,angle);
   }
   const [x,z] = sitePoint(578,621);
   block('#612e38',x,.48,z,3.38,.55,.65);

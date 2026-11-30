@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import {canvasRenderer} from './town-canvas.js?v=6';
-import {adventStops, places, townWidth, townDepth} from './town-layout.js?v=4';
-import {addSnow, buildTown} from './town-scene.js?v=6';
+import {adventStops, places, townWidth, townDepth} from './town-layout.js?v=7';
+import {addSnow, buildTown} from './town-scene.js?v=7';
 
 const sceneHost = document.getElementById('scene');
 const menu = document.getElementById('places');
@@ -86,8 +86,8 @@ function startScene() {
   const camera = new THREE.OrthographicCamera(-1,1,1,-1,.1,300);
   const target = new THREE.Vector3();
   const offset = new THREE.Vector3(42,76,96);
-  const lowerLimit = new THREE.Vector3(-townWidth/2-4,0,-townDepth/2-4);
-  const upperLimit = new THREE.Vector3(townWidth/2+4,0,townDepth/2+4);
+  const lowerLimit = new THREE.Vector3(-townWidth/2-9,0,-townDepth/2-9);
+  const upperLimit = new THREE.Vector3(townWidth/2+24,0,townDepth/2+29);
   const ray = new THREE.Raycaster();
   const ground = new THREE.Plane(new THREE.Vector3(0,1,0),0);
   const pointers = new Map();

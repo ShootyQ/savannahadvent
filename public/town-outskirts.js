@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
-import {sitePoint} from './town-layout.js?v=4';
-import {curve,ribbon} from './town-streets.js?v=5';
+import {approachHomes,approachRoad,sitePoint} from './town-layout.js?v=7';
+import {curve,ribbon} from './town-streets.js?v=7';
 
 const night = new THREE.Color('#151e32');
 const snow = new THREE.Color('#e0e8ef');
@@ -53,18 +53,38 @@ export function buildOutskirts({piece,block,lamp,oak,gable,cone,cylinder,sphere}
   const ext = [
     [[8,178],[-75,175],[-153,153],[-210,113],[-241,59],[-322,15],[-401,5]],
     [[1220,4],[1211,-60],[1238,-114],[1305,-136],[1354,-168],[1451,-198]],
-    [[1519,241],[1573,256],[1624,294],[1696,317],[1789,314]],
-    [[1128,785],[1134,809],[1155,846],[1168,891],[1170,928],[1204,979]],
-    [[1065,786],[1066,827],[1079,869],[1082,914],[1040,957]],
+    [[1519,241],[1573,256],[1624,294],[1696,317],[1789,314],[1901,286],[2010,263]],
+
+    [[1065,786],[1066,827],[1079,869],[1082,914],[1090,952],[1138,978],[1205,980]],
     [[8,664],[-65,685],[-135,687],[-182,733],[-221,822]],
-    [[1478,9],[1501,-46],[1549,-68],[1602,-63]]
+    [[1478,9],[1501,-46],[1549,-68],[1602,-63],[1669,-43],[1740,27]],
+    [[1521,315],[1561,331],[1608,330],[1651,307]],
+    [[1520,541],[1576,545],[1626,518],[1647,459],[1625,395],[1624,331]],
+    [[1518,718],[1568,706],[1601,662],[1590,609],[1576,545]],
+    [[1521,136],[1569,139],[1612,177],[1631,220],[1624,294]]
   ];
-  for (const path of ext) pave(path,.83,'#7b7b88',.052);
+  for (const path of ext) pave(path,.83,'#747078',.072);
+  const entry = curve(approachRoad);
+  piece(ribbon(entry,1.47),'#c1c9cd',0,.052,0,1,1,1);
+  piece(ribbon(entry,1.17),'#747078',0,.073,0,1,1,1);
+  const roadSamples = entry.getSpacedPoints(320);
+  for (const [x,z,,depth,angle] of approachHomes) {
+    const [originX,originZ] = sitePoint(x,z);
+    const frontage = depth/40;
+    const door = new THREE.Vector3(originX+Math.sin(angle)*frontage,0,originZ+Math.cos(angle)*frontage);
+    const nearest = roadSamples.reduce((best,point) =>
+      point.distanceToSquared(door) < best.distanceToSquared(door) ? point : best);
+    const driveway = new THREE.LineCurve3(door,nearest);
+    piece(ribbon(driveway,.24),'#adacae',0,.065,0,1,1,1);
+  }
+  for (const point of [[1187,952],[1279,1028],[1360,1056],[1445,1147],[1507,1165]]) {
+    lamp(...sitePoint(...point));
+  }
   pave([[108,168],[83,143],[79,103],[40,72],[11,45],[-50,36],[-103,5],[-126,-44],[-150,-104]],.31,'#c0b8ac',.058);
 
   // Narrow creek with a snowbank, a stone bridge and a few warm reflections.
-  const creek = [[943,966],[996,916],[1040,887],[1103,863],[1170,860],[1232,848],
-    [1278,830],[1328,844],[1392,869],[1471,862],[1552,823],[1639,799],[1740,810]];
+  const creek = [[748,1163],[823,1098],[884,1039],[943,966],[996,916],[1040,887],[1103,863],[1170,860],[1232,848],
+    [1278,830],[1328,844],[1392,869],[1471,862],[1552,823],[1639,799],[1740,810],[1831,788],[1968,757],[2121,791],[2290,831]];
   pave(creek,2.8,'#b1c0c9',.042);
   pave(creek,2.22,'#445f73',.064);
   pave(creek,.41,'#58768b',.066,.33);
@@ -115,8 +135,8 @@ export function buildOutskirts({piece,block,lamp,oak,gable,cone,cylinder,sphere}
     }
   }
   smallBuilding(-137,523,2.2,1.28,1.31,-.64,'#a1aab9','#e2a975');
-  for (const [x,z,yaw] of [[-44,730,.42],[-176,794,-.1],[-293,842,.19],[1301,932,.1],
-    [1392,965,-.2],[1512,917,.12],[1592,837,.3],[1661,231,-.15],[1732,245,-.09],
+  for (const [x,z,yaw] of [[-44,730,.42],[-176,794,-.1],[-293,842,.19],[1331,929,.1],
+    [1408,974,-.2],[1512,917,.12],[1592,837,.3],[1661,231,-.15],[1732,245,-.09],
     [1363,-122,.25],[1481,-162,-.11],[1553,-95,.27]]) {
     smallBuilding(x,z,1.67,1.37,1.2,yaw,'#8292a6','#a68c80');
   }
@@ -131,16 +151,23 @@ export function buildOutskirts({piece,block,lamp,oak,gable,cone,cylinder,sphere}
     [-252,365,270,197],[-260,639,260,214],[-51,896,298,147],
     [569,888,359,112],[902,1010,260,116],[1575,728,210,205],
     [1738,438,212,199],[1715,77,226,207],[1163,-157,360,168],
-    [655,-181,371,175],[150,-151,310,154]
+    [655,-181,371,175],[150,-151,310,154],
+    [1225,1265,274,190],[1525,1342,301,214],[1780,1164,300,270],[2023,1312,342,256],
+    [2222,1477,365,293],[-493,840,236,222],[1995,802,258,175],[2251,930,241,146]
   ];
   const greens = ['#425b66','#4f6871','#5a727b'];
   const drifts = ['#abbcc9','#becbd4','#8d9eae'];
+  const hometownClearance = approachHomes.map(([x,z]) => sitePoint(x,z));
+  const near = (x,z,positions,radius) => positions.some(([px,pz]) => (x-px)**2+(z-pz)**2 < radius**2);
+  const roadCenters = roadSamples.map(point => [point.x,point.z]);
   forests.forEach(([cx,cz,rx,rz],patch) => {
-    for (let i=0;i<11;i++) {
+    const density = patch >= 11 ? 20 : 11;
+    for (let i=0;i<density;i++) {
       const a = i*2.39996+patch*.77;
-      const r = Math.sqrt((i+.72)/11);
+      const r = Math.sqrt((i+.72)/density);
       const [x,z] = sitePoint(cx+rx*Math.cos(a)*r,cz+rz*Math.sin(a)*r);
       const size = .73+(i*11+patch*7)%15*.095;
+      if (near(x,z,roadCenters,1.37+size*.4) || near(x,z,hometownClearance,2.1+size*.24)) continue;
       piece(sphere,drifts[(i+patch)%3],x,-.065,z,size*1.41,.245,size*.85);
       for (let tier=0;tier<3;tier++) {
         const width = size*(.76-tier*.153);
