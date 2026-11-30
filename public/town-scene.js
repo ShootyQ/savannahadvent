@@ -1,21 +1,21 @@
 import * as THREE from './vendor/three.module.min.js';
-import {places} from './town-layout.js';
-import {buildStreets} from './town-streets.js';
+import {adventStops, places, sitePoint, townWidth, townDepth} from './town-layout.js?v=4';
+import {buildStreets} from './town-streets.js?v=4';
 
 export function buildTown(scene) {
   const box = new THREE.BoxGeometry();
   const cone = new THREE.ConeGeometry(1, 1, 9);
   const cylinder = new THREE.CylinderGeometry(1,1,1,16);
   const sphere = new THREE.IcosahedronGeometry(1, 1);
+  const treeCanopy = new THREE.IcosahedronGeometry(1, 0);
   const shape = new THREE.Shape().moveTo(-.5, 0).lineTo(0, 1).lineTo(.5, 0).lineTo(-.5, 0);
   const gable = new THREE.ExtrudeGeometry(shape, {depth: 1, bevelEnabled: false});
   gable.translate(0, 0, -.5);
   const bundles = new Map();
   const pickers = [];
   const anchor = new THREE.Object3D();
-  const quarterTurn = Math.PI / 2;
   const snow = '#e4ecf3';
-  const slate = '#303946';
+  const slate = '#424852';
   const gold = '#f9be71';
 
   function piece(geometry, color, x, y, z, width, height, depth, yaw = 0, luminous = false) {
@@ -63,43 +63,75 @@ export function buildTown(scene) {
     }
     piece(cone,'#48404a',x,2.19,z,.24,.19,.24);
     light(x,2.3,z,.052,'#edc08b');
-    if (Math.abs(x)<6 && Math.abs(z)<9) {
+    if (Math.abs(x)<9 && Math.abs(z)<5) {
       const glow = new THREE.PointLight('#ffb369',13,4.1,2);
       glow.position.set(x,1.87,z);
       scene.add(glow);
     }
   }
 
-  block('#303a52',0,-1.15,0,39,1.8,33);
-  block('#b6c9da',0,-.22,0,39.2,.27,33.2);
-  block(snow,0,-.08,0,38.7,.2,32.7);
-  buildStreets(block,lamp);
-  block('#bac9d4',0,.08,0,10.2,.1,15);
-  block('#d2dce4',0,.14,0,9.6,.08,14.3);
-  for (let i = 0; i < 21; i++) {
-    for (let j = 0; j < 31; j++) {
-      if ((i*7+j*5)%8 > 2) continue;
-      block((i+j)%3 ? '#b9c9d6' : '#e4ecf3',(i-10)*.45,.19,(j-15)*.45,.37,.025,.36);
+  block('#303a52',0,-1.15,0,townWidth,1.8,townDepth);
+  block('#b6c9da',0,-.22,0,townWidth+.2,.27,townDepth+.2);
+  block(snow,0,-.08,0,townWidth,.2,townDepth);
+  buildStreets(piece,block,lamp);
+
+  const [treeX,treeZ] = sitePoint(732,397);
+  piece(cylinder,'#9b9892',treeX,.065,treeZ,2.04,.1,2.04);
+  piece(cylinder,'#ded1bd',treeX,.145,treeZ,1.91,.11,1.91);
+  pine(treeX,treeZ,2.22,true);
+
+  function oak(px,py,scale) {
+    const [x,z] = sitePoint(px,py);
+    piece(cylinder,'#6b5953',x,.68*scale,z,.13*scale,1.33*scale,.12*scale);
+    for (const [dx,dy,dz,m] of [[0,1.67,0,.77],[-.52,1.36,-.08,.54],[.46,1.46,.14,.6],[.13,1.39,-.48,.53]]) {
+      piece(treeCanopy,'#718b88',x+dx*scale,dy*scale,z+dz*scale,m*scale,.68*m*scale,m*scale);
+      piece(treeCanopy,'#ccd9df',x+dx*scale,(dy+.24)*scale,z+dz*scale,.82*m*scale,.5*m*scale,.79*m*scale);
     }
   }
-  piece(new THREE.CylinderGeometry(1,1,1,32),'#829aab',0,.22,0,2.3,.27,2.3);
-  piece(new THREE.CylinderGeometry(1,1,1,32),snow,0,.36,0,2.2,.17,2.2);
-  pine(0,0,1.76,true);
-  for (const x of [-4.25,4.25]) {
-    for (const z of [-3.5,3.5]) {
-      block('#765951',x,.37,z,.9,.16,.4);
-      block('#514e50',x-.31,.22,z,.12,.35,.43);
-      block('#514e50',x+.31,.22,z,.12,.35,.43);
-    }
+  const treePlots = [
+    [492,373],[535,357],[564,320],[603,344],[647,341],[750,330],[807,343],[862,361],
+    [924,364],[957,377],[932,404],[960,473],[905,478],[874,455],[862,492],[761,495],
+    [648,475],[626,497],[555,465],[501,470],[476,441],[537,493],
+    [212,651],[270,688],[304,661],[326,699],
+    [40,38],[133,40],[153,92],[233,37],[294,37],[319,105],[400,37],[400,96],[454,47],
+    [514,88],[581,45],[665,82],[727,41],[801,35],[828,106],[894,91],[984,48],[1021,89],
+    [1093,61],[1134,88],[1254,30],[1342,30],[1447,66],[1494,43],
+    [30,227],[43,281],[39,340],[31,400],[43,491],[31,555],[39,606],
+    [157,268],[142,321],[139,379],[142,492],[142,557],[160,606],
+    [285,248],[265,328],[286,402],[278,505],[324,559],
+    [1200,285],[1211,354],[1202,424],[1176,497],[1155,561],[1296,547],[1364,465],
+    [1453,389],[1491,444],[1456,500],[1510,572],[1496,680],[1478,744],
+    [1273,719],[1304,627],[1185,659],[1189,744],[1086,755],[1021,752],
+    [860,748],[804,758],[747,731],[663,748],[532,725],[467,757],[329,759],[57,719]
+  ];
+  treePlots.forEach(([x,z],i) => oak(x,z,.61+(i*17%10)*.067));
+  for (const [px,py] of [[67,114],[169,120],[340,117],[532,104],[813,71],[1069,104],
+    [1284,212],[1480,196],[37,756],[167,758],[375,704],[577,760],[961,755],[1164,607],
+    [1439,665],[1480,755],[1456,336],[308,597],[418,547],[903,550],[987,652]]) {
+    pine(...sitePoint(px,py),.71);
+  }
+  for (const [px,py] of [[673,385],[798,389],[770,447],[686,445],[246,698],[287,665]]) {
+    const [x,z] = sitePoint(px,py);
+    block('#765951',x,.35,z,.96,.14,.33);
+    for (const side of [-1,1]) block('#444045',x+side*.31,.19,z,.12,.28,.32);
   }
 
-  function building(index, x, z) {
-    const [name, wall] = places[index];
-    const width = index === 23 ? 3.28 : 3.55 + (index % 4)*.22;
-    const depth = 3.7 + ((index+1)%3)*.18;
-    const height = index === 12 ? 4.6 : index === 19 ? 2.1 : 2.58 + (index*13%8)*.21;
-    const roof = index === 23 ? 1.72 : .72 + (index%5)*.18;
-    const face = index % 4 === 3 && index !== 23 ? quarterTurn : 0;
+  const pickMaterial = new THREE.MeshBasicMaterial();
+  function pick(index, height) {
+    const {name,x,z,width,depth,angle} = places[index];
+    const hit = new THREE.Mesh(box,pickMaterial);
+    hit.position.set(x,height/2,z);
+    hit.scale.set(width+.17,height,depth+.17);
+    hit.rotation.y = angle;
+    hit.updateMatrixWorld();
+    hit.userData = {name,index,x,z,height};
+    pickers.push(hit);
+  }
+
+  function building(index) {
+    const {color:wall,x,z,width,depth,angle:face} = places[index];
+    const height = index === 19 ? 1.47 : index === 3 ? 1.9 : 2.48+(index*13%8)*.22;
+    const roof = index === 23 ? 1.41 : .62+(index%5)*.17;
     const palette = ['#923f49','#376863','#976b45','#5d596f'];
     const accent = palette[index % palette.length];
     const trim = index % 3 ? '#d6c0a3' : '#e1d6c5';
@@ -107,6 +139,42 @@ export function buildTown(scene) {
     function detail(color, u, y, v, w, h, d, glowing = false) {
       const [px,pz] = transform(u,v);
       block(color,px,y,pz,w,h,d,face,glowing);
+    }
+    if (index === 13) {
+      detail('#b9aeaa',0,.135,0,width+.74,.2,depth+.72);
+      const wing = 1.06;
+      const hotelHeight = 4.36;
+      for (const side of [-1,1]) {
+        const u = side*(width/2-wing/2);
+        const v = side*(depth/2-wing/2);
+        for (const [px,pz,w,d] of [[u,0,wing,depth],[0,v,width-2*wing,wing]]) {
+          detail(wall,px,hotelHeight/2+.21,pz,w,hotelHeight,d);
+          detail('#d5c0a9',px,hotelHeight+.1,pz,w+.09,.12,d+.09);
+          detail(snow,px,hotelHeight+.32,pz,w+.15,.17,d+.12);
+        }
+        for (let bay=-2;bay<=2;bay++) {
+          for (const y of [1.1,2.14,3.24]) {
+            detail('#f5bc81',side*(width/2+.02),y,bay*.98,.05,.52,.42,true);
+          }
+        }
+      }
+      for (const z of [-1.45,-.48,.51,1.46]) detail('#7b9791',0,.35,z,.75,.43,.53);
+      detail('#9d735c',0,1.83,depth/2+.29,1.66,.16,.72);
+      for (const side of [-1,1]) detail('#e0c9a6',side*.66,1,depth/2+.49,.13,1.6,.13);
+      pick(index,hotelHeight+.45);
+      return;
+    }
+
+    if (index === 19) {
+      detail('#b5aca4',0,.17,0,width+.28,.27,depth+.58);
+      detail('#824b45',0,height+.12,0,width+.3,.27,depth+.46);
+      detail(snow,0,height+.27,0,width+.39,.11,depth+.49);
+      for (let post=-2;post<=2;post++) {
+        for (const v of [-.39,.39]) detail('#5d4a47',post*.91,.89,v,.105,1.27,.105);
+      }
+      detail('#fdcb7d',0,height-.02,0,width*.75,.08,.16,true);
+      pick(index,height+.32);
+      return;
     }
     detail('#aaa6a8',0,.134,0,width+.85,.185,depth+.88);
     detail('#dedbdb',0,.228,0,width+.68,.065,depth+.68);
@@ -123,7 +191,7 @@ export function buildTown(scene) {
     }
     detail(trim,0,height-.06,0,width+.23,.07,depth+.22);
     detail('#a68f7d',0,height+.17,0,width+.27,.06,depth+.25);
-    if ([5,12,16,19].includes(index) || index % 5 === 4) {
+    if ([3,6,9,14,15,17].includes(index)) {
       detail(slate,0,height+.32,0,width+.24,.27,depth+.24);
       detail(snow,0,height+.49,0,width+.42,.13,depth+.38);
       detail(wall,0,height+.63,depth/2-.06,width+.15,.29,.22);
@@ -159,7 +227,7 @@ export function buildTown(scene) {
         detail('#29313b',u,height-.58,front+.49,.95,.06,.09);
       }
     }
-    if (index % 3 !== 2) {
+    if (index % 3 !== 2 && index !== 23 && index !== 3) {
       for (let stripe = 0; stripe < 11; stripe++) {
         const u = (stripe-5)*width*.089;
         detail(stripe%2 ? trim : accent,u,1.62,front+.27,width*.091,.14,.62);
@@ -169,23 +237,13 @@ export function buildTown(scene) {
     }
     const pineGreen = '#354e44';
     // Each shop gets its own silhouette or a detail recognizable from the street.
-    if ([5,16].includes(index)) {
+    if ([6,17].includes(index)) {
       detail('#643243',0,1.85,front+.33,width*.87,.43,.67);
       detail('#e6a965',0,1.86,front+.69,width*.76,.29,.08, true);
       detail('#774255',0,2.27,front+.1,1.16,.42,.12);
       for (let bulb=-6;bulb<=6;bulb++) {
         detail('#ffd884',bulb*.2,1.65,front+.72,.07,.07,.06,true);
       }
-    } else if (index === 12) {
-      for (let floor=0;floor<2;floor++) {
-        for (let window=-1;window<=1;window++) {
-          detail(trim,window*.96,2.1+floor*.9,front,.55,.69,.09);
-          detail('#f7c383',window*.96,2.1+floor*.9,front+.07,.39,.53,.05,true);
-        }
-      }
-      detail('#3d383b',0,1.67,front+.37,1.5,.14,.93);
-      detail('#d2af83',-.58,.94,front+.69,.09,1.4,.09);
-      detail('#d2af83',.58,.94,front+.69,.09,1.4,.09);
     } else if (index === 23) {
       detail('#c8b5a8',0,.28,front+.64,1.25,.15,.78);
       detail('#ad9488',0,.4,front+.49,1.17,.14,.61);
@@ -196,13 +254,13 @@ export function buildTown(scene) {
       for (const side of [-1,1]) {
         const u = side*width*.29;
         detail('#6a5147',u,.56,front+.28,.83,.19,.26);
-        const flower = index === 1 || index === 2 ? '#ec9b9e' : '#c36f5f';
+        const flower = index === 2 ? '#ec9b9e' : '#c36f5f';
         for (let pot=-1;pot<=1;pot++) {
           const [px,pz] = transform(u+pot*.24,front+.29);
           piece(sphere,pot === 0 ? flower : pineGreen,px,.72,pz,.12,.14,.12);
         }
       }
-      if ([7,11,18,20,21].includes(index)) {
+      if ([0,8,11,18,20,21].includes(index)) {
         detail('#6b4b45',.72,1.9,front+.25,.12,.13,.49);
         detail(accent,.73,1.76,front+.48,.12,.36,.37);
         detail('#e2b584',.80,1.76,front+.48,.03,.25,.27,true);
@@ -215,32 +273,61 @@ export function buildTown(scene) {
       const [px,pz] = transform(u,front+.17);
       light(px, height+.06 - .12*Math.sin(bulb/3),pz,.055,bulb % 4 ? gold : '#d78482');
     }
-    const hit = new THREE.Mesh(box, new THREE.MeshBasicMaterial());
-    hit.position.set(x,(height+roof)/2,z);
-    hit.scale.set(width+.36,height+roof,depth+.38);
-    hit.rotation.y = face;
-    hit.updateMatrixWorld();
-    hit.userData = {name,index,x,z,height:height+roof};
-    pickers.push(hit);
+    pick(index,height+roof+.3);
   }
-  let index = 0;
-  for (let row = 0; row < 5; row++) {
-    for (let col = 0; col < 6; col++) {
-      if (row > 0 && row < 4 && (col === 2 || col === 3)) continue;
-      const x = (col-2.5)*6;
-      const z = (row-2)*6;
-      building(index++,x,z);
-      if ((row+col)%3 === 0) pine(x-2.3,z-1.8,.58);
+
+  function neighborhoodBuilding(index) {
+    const {x,z,width,depth,angle,type,color} = places[index];
+    const rowhouse = type === 'rowhouse';
+    const civic = type === 'church' || type === 'library';
+    const height = civic ? 2.5 : rowhouse ? 1.83+(index%3)*.12 : 1.21+(index%4)*.18;
+    const roof = civic ? .98 : .48+(index%4)*.1;
+    const lip = rowhouse ? .05 : .19;
+    const cosine = Math.cos(angle);
+    const sine = Math.sin(angle);
+    function detail(material,u,y,v,w,h,d,lit=false) {
+      block(material,x+cosine*u+sine*v,y,z-sine*u+cosine*v,w,h,d,angle,lit);
+    }
+    detail('#c6c4c4',0,.075,0,width+.17,.1,depth+.19);
+    detail(color,0,height/2+.12,0,width,height,depth);
+    if (rowhouse || type === 'shop') {
+      detail('#cac1b6',0,height+.15,0,width+lip,.13,depth+.09);
+      detail(snow,0,height+.24,0,width+lip,.09,depth+.095);
+    } else {
+      piece(gable,'#575463',x,height+.12,z,width+lip,roof,depth+.16,angle);
+      piece(gable,snow,x,height+.22,z,width+lip+.035,roof*.95,depth+.18,angle);
+    }
+    const upperWindow = rowhouse || civic;
+    const front = depth/2;
+    detail('#57434b',0,.46,front+.034,.34,.68,.061);
+    detail('#a69a91',0,.148,front+.155,.43,.1,.26);
+    for (const side of [-1,1]) {
+      const windowX = side*width*.28;
+      detail('#b98e71',windowX,.84,front+.025,.32,.38,.067);
+      detail(index%4 ? '#efbd87' : '#78768a',windowX,.84,front+.068,.22,.27,.032,index%4 !== 0);
+      detail('#d9b48a',side*(width/2+.014),height*.64,0,.053,.29,.31,true);
+      if (upperWindow) detail('#eac191',windowX,height-.27,front+.029,.22,.29,.043,true);
+    }
+    if (type === 'church') {
+      detail('#757583',0,height*.84,depth*.37,.91,height*1.39,.83);
+      piece(cone,'#474b65',x+sine*depth*.37,4.12,z+cosine*depth*.37,.69,2.35,.65,angle);
+      detail('#f1c58e',0,2.96,depth*.37+.43,.21,.39,.045,true);
+      pick(index,5.31);
+    } else {
+      if (type === 'library') {
+        detail('#b9aaa2',0,.29,front+.42,1.43,.26,.63);
+        detail('#c4ac96',0,1.28,front+.42,1.3,.11,.65);
+        for (const side of [-1,1]) detail('#d2c1ac',side*.53,.82,front+.6,.14,.93,.14);
+      }
+      if (rowhouse) {
+        detail('#b4c2b8',0,.064,-front-.56,width*.85,.07,.98);
+        detail('#a3a790',0,.16,-front-1.02,width*.88,.22,.065);
+      }
+      pick(index,height+roof+.22);
     }
   }
-  for (const side of [-1,1]) {
-    for (let n = 0; n < 13; n++) {
-      const scale = .58 + (n*11%9)*.09;
-      pine(side*(18.2+(n%2)*.48),n*2.5-15,scale);
-      const x = (n-4)*4.1;
-      if (n < 9 && (side < 0 || x > -2)) pine(x,side*15.6,scale*.86);
-    }
-  }
+
+  places.forEach((_,index) => index < adventStops ? building(index) : neighborhoodBuilding(index));
   for (const {geometry,color,luminous,matrices} of bundles.values()) {
     const material = luminous ? new THREE.MeshBasicMaterial({color}) : new THREE.MeshStandardMaterial({color,roughness:.89});
     const mesh = new THREE.InstancedMesh(geometry,material,matrices.length);
@@ -251,20 +338,21 @@ export function buildTown(scene) {
 }
 
 export function addSnow(scene) {
-  const points = new Float32Array(1200);
+  const points = new Float32Array(2250);
   for (let i = 0; i < points.length; i += 3) {
-    points[i] = Math.random()*54-27;
+    points[i] = Math.random()*(townWidth+16)-(townWidth+16)/2;
     points[i+1] = Math.random()*17;
-    points[i+2] = Math.random()*48-24;
+    points[i+2] = Math.random()*(townDepth+14)-(townDepth+14)/2;
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.BufferAttribute(points,3));
   const snow = new THREE.Points(geometry,new THREE.PointsMaterial({color:'#f1f5ff',size:.085,opacity:.72,transparent:true,depthWrite:false}));
   scene.add(snow);
+  const snowEdge = (townWidth+16)/2;
   return delta => {
     for (let i = 0; i < points.length; i += 3) {
       points[i] += delta*.34;
-      if (points[i] > 27) points[i] = -27;
+      if (points[i] > snowEdge) points[i] = -snowEdge;
       points[i+1] -= delta*(.58 + (i%11)*.08);
       if (points[i+1] < .03) points[i+1] = 17;
     }

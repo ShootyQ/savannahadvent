@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import {canvasRenderer} from './town-canvas.js?v=2';
-import {places} from './town-layout.js';
-import {addSnow, buildTown} from './town-scene.js?v=3';
+import {adventStops, places, townWidth, townDepth} from './town-layout.js?v=4';
+import {addSnow, buildTown} from './town-scene.js?v=4';
 
 const sceneHost = document.getElementById('scene');
 const menu = document.getElementById('places');
@@ -10,7 +10,18 @@ const title = document.getElementById('building-name');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let selectBuilding = () => {};
 let clearBuilding = () => {};
-places.forEach(([name], index) => menu.add(new Option(name, String(index))));
+const groups = ['Advent stops','Around town'].map(label => {
+  const group = document.createElement('optgroup');
+  group.label = label;
+  menu.append(group);
+  return group;
+});
+places.forEach(({name,type},index) => {
+  if (type === 'home' && name.startsWith('Cottage ') || type === 'rowhouse') return;
+  const isAdvent = index < adventStops;
+  const text = isAdvent ? String(index+1).padStart(2,'0') + ' · ' + name : name;
+  groups[Number(!isAdvent)].append(new Option(text,String(index)));
+});
 menu.addEventListener('change', () => {
   if (!menu.value) {
     label.hidden = true;
@@ -29,7 +40,8 @@ document.getElementById('clear').addEventListener('click', () => {
 
 function showBuilding(index) {
   menu.value = String(index);
-  title.textContent = places[index][0];
+  if (menu.selectedIndex < 0) menu.value = '';
+  title.textContent = places[index].name;
   label.hidden = false;
 }
 
@@ -71,9 +83,11 @@ function startScene() {
   marker.visible = false;
   scene.add(marker);
 
-  const camera = new THREE.OrthographicCamera(-1,1,1,-1,.1,200);
+  const camera = new THREE.OrthographicCamera(-1,1,1,-1,.1,300);
   const target = new THREE.Vector3();
-  const offset = new THREE.Vector3(39,36,39);
+  const offset = new THREE.Vector3(42,76,96);
+  const lowerLimit = new THREE.Vector3(-townWidth/2-4,0,-townDepth/2-4);
+  const upperLimit = new THREE.Vector3(townWidth/2+4,0,townDepth/2+4);
   const ray = new THREE.Raycaster();
   const ground = new THREE.Plane(new THREE.Vector3(0,1,0),0);
   const pointers = new Map();
@@ -106,7 +120,7 @@ function startScene() {
     const {clientWidth:width,clientHeight:height} = sceneHost;
     if (!width || !height) return;
     const aspect = width / height;
-    const span = Math.max(21,26/aspect);
+    const span = Math.max(26,47/aspect);
     camera.left = -span*aspect;
     camera.right = span*aspect;
     camera.top = span;
@@ -129,7 +143,7 @@ function startScene() {
     const start = groundAt(from.x,from.y);
     const end = groundAt(to.x,to.y);
     if (start && end) {
-      target.add(start.sub(end)).clamp(new THREE.Vector3(-25,0,-23),new THREE.Vector3(25,0,23));
+      target.add(start.sub(end)).clamp(lowerLimit,upperLimit);
       placeCamera();
     }
   }
@@ -139,11 +153,11 @@ function startScene() {
     const atX = x ?? rect.left+rect.width/2;
     const atY = y ?? rect.top+rect.height/2;
     const start = groundAt(atX,atY);
-    camera.zoom = THREE.MathUtils.clamp(camera.zoom*scale,.68,4.5);
+    camera.zoom = THREE.MathUtils.clamp(camera.zoom*scale,.68,7);
     placeCamera();
     const end = groundAt(atX,atY);
     if (start && end) {
-      target.add(start.sub(end)).clamp(new THREE.Vector3(-25,0,-23),new THREE.Vector3(25,0,23));
+      target.add(start.sub(end)).clamp(lowerLimit,upperLimit);
       placeCamera();
     }
   }
@@ -165,7 +179,7 @@ function startScene() {
   selectBuilding = index => {
     const hit = buildings[index].userData;
     target.set(hit.x,0,hit.z);
-    camera.zoom = Math.max(camera.zoom,2.2);
+    camera.zoom = Math.max(camera.zoom,3);
     identify(hit);
     placeCamera();
   };
