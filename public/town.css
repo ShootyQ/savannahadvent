@@ -65,8 +65,8 @@ select{width:100%;padding:.4rem .65rem}
 }
 
 @media(max-height:500px) and (min-width:600px){
-  .map-dock{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr)}
-  .map-dock > .building-label{grid-column:3;grid-row:1 / span 2}
+  .map-dock{grid-template-columns:minmax(0,1fr) minmax(0,min(38vw,20rem))}
+  .map-dock > .building-label{grid-column:1;grid-row:1 / span 2;justify-self:start;max-width:36vw}
   .map-dock > #status{grid-column:2;grid-row:1}
   .map-dock > :is(#gate,#calendar){grid-column:2;grid-row:2}
 }

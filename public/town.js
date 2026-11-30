@@ -16,6 +16,7 @@ const guide = document.querySelector('.guide');
 const tools = document.querySelector('.tools');
 const dock = document.querySelector('.map-dock');
 const compact = window.matchMedia('(max-width:900px),(max-height:500px)');
+const landscape = window.matchMedia('(min-width:600px) and (max-height:500px)');
 const controls = [...masthead.children,guide,tools,...dock.children];
 function openToday() {
   const door = todayDoor();
@@ -167,17 +168,30 @@ function startScene() {
     const rect = sceneHost.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const boundary = compact.matches ? [masthead,guide,tools] : [masthead];
-    const top = Math.max(...boundary.map(control=>control.getBoundingClientRect().bottom))+8;
-    const bottom = dock.getBoundingClientRect().top-8;
+    let top = Math.max(...boundary.map(control=>control.getBoundingClientRect().bottom))+8;
+    let bottom = dock.getBoundingClientRect().top-8;
+    let left = rect.left+12;
+    let right = rect.right-12;
+    if (landscape.matches) {
+      // The short layout leaves a vertical strip between the finder and the calendar.
+      const rightControls = [...dock.children].filter(control=>control !== label && control.offsetHeight);
+      left = Math.max(guide.getBoundingClientRect().right,label.getBoundingClientRect().right)+10;
+      right = Math.min(right,...rightControls.map(control=>control.getBoundingClientRect().left-10));
+      top = masthead.getBoundingClientRect().bottom+8;
+      bottom = rect.bottom-12;
+    }
     const pinRoom = isDoor ? parseFloat(getComputedStyle(pin).width) || 48 : 0;
-    const available = Math.max(24,bottom-top-pinRoom);
-    const fit = available*(camera.top-camera.bottom)/(rect.height*(height+Math.hypot(width,depth)*scale));
-    camera.zoom = Math.max(.68,Math.min(zoom,fit));
+    const availableHeight = Math.max(24,bottom-top-pinRoom);
+    const availableWidth = Math.max(24,right-left);
+    const groundSpan = Math.hypot(width,depth)*scale;
+    const fitHeight = availableHeight*(camera.top-camera.bottom)/(rect.height*(height+groundSpan));
+    const fitWidth = availableWidth*(camera.right-camera.left)/(rect.width*groundSpan);
+    camera.zoom = Math.max(.68,Math.min(zoom,fitHeight,fitWidth));
     target.set(x,0,z);
     updateCamera();
     const modelCenter = project(x,height/2,z,rect);
     const projectedGround = groundAt(modelCenter.x,modelCenter.y);
-    const desiredGround = groundAt(rect.left+rect.width/2,
+    const desiredGround = groundAt((left+right)/2,
       Math.min(rect.bottom-12,(top+pinRoom+bottom)/2));
     if (projectedGround && desiredGround) {
       target.add(projectedGround.sub(desiredGround)).clamp(lowerLimit,upperLimit);
