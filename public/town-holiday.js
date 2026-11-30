@@ -1,4 +1,4 @@
-import {sitePoint} from './town-layout.js?v=13';
+import {sitePoint} from './town-layout.js?v=20';
 
 const evergreen = '#315a46';
 const brass = '#ffcd8a';

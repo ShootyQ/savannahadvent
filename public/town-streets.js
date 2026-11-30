@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import {sitePoint} from './town-layout.js?v=13';
+import {sitePoint} from './town-layout.js?v=20';
 
 const loop = [[450,328],[503,297],[637,283],[792,289],[937,307],[981,323],[1005,371],
   [1012,434],[997,510],[909,521],[769,524],[627,515],[508,521],[451,526],[429,477],[430,406]];
@@ -96,7 +96,10 @@ function groundShape(points) {
 }
 
 export function buildStreets(piece,block,lamp) {
-  const add = (geometry,color,elevation) => piece(geometry,color,0,elevation,0,1,1,1);
+  const add = (geometry,color,elevation,surface) => {
+    if (surface) geometry.userData.surface = surface;
+    piece(geometry,color,0,elevation,0,1,1,1);
+  };
   const lawn = curve([[467,377],[514,324],[657,306],[806,312],[950,332],[993,417],[970,496],
     [845,497],[675,499],[514,496],[454,476]],true);
   add(groundShape(lawn.getPoints(72)),'#b6c6bc',.029);
@@ -104,8 +107,8 @@ export function buildStreets(piece,block,lamp) {
   add(groundShape(pocket.getPoints(40)),'#aebfb6',.031);
   for (const {points,width,closed} of streets) {
     const path = curve(points,closed);
-    add(ribbon(path,width+.52),'#cbcbca',.056);
-    add(ribbon(path,width),'#6d6771',.071);
+    add(ribbon(path,width+.52),'#cbcbca',.056,'sidewalk');
+    add(ribbon(path,width),'#6d6771',.071,'road');
   }
   const parkRoad = curve(loop,true);
   for (const {points,connections} of parkPaths) {
@@ -130,7 +133,7 @@ export function buildStreets(piece,block,lamp) {
     .32),'#decfbc',.082);
 
   const rail = curve(railPoints);
-  add(ribbon(rail,.76),'#b8a9a6',.088);
+  add(ribbon(rail,.76),'#b8a9a6',.088,'rail');
   for (const side of [-1,1]) add(ribbon(rail,.047,side*.26),'#6a4448',.119);
   const ties = Math.floor(rail.getLength()*2.5);
   for (let i=0;i<=ties;i++) {

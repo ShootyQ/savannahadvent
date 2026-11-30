@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
-import {approachHomes,approachRoad,sitePoint} from './town-layout.js?v=13';
-import {curve,railPoints,ribbon} from './town-streets.js?v=13';
+import {approachHomes,approachRoad,sitePoint} from './town-layout.js?v=20';
+import {curve,railPoints,ribbon} from './town-streets.js?v=20';
 
 const night = new THREE.Color('#151e32');
 const snow = new THREE.Color('#e0e8ef');
@@ -69,9 +69,13 @@ function terrain() {
 export function buildOutskirts({piece,block,lamp,oak,gable,cone,cylinder,sphere,house}) {
   piece(terrain(),'#ffffff',0,.006,0,1,1,1,0,true);
 
-  const pave = (path,width,color,level) => piece(ribbon(path,width),color,0,level,0,1,1,1);
-  const shade = (path,width,color,level,offset=0) =>
-    piece(shadedRibbon(path,width,color,offset),'#ffffff',0,level,0,1,1,1,0,true);
+  function surface(geometry,color,level,kind,shaded=false) {
+    if (kind) geometry.userData.surface = kind;
+    piece(geometry,color,0,level,0,1,1,1,0,shaded);
+  }
+  const pave = (path,width,color,level,kind) => surface(ribbon(path,width),color,level,kind);
+  const shade = (path,width,color,level,offset=0,kind) =>
+    surface(shadedRibbon(path,width,color,offset),'#ffffff',level,kind,true);
   function at(color,px,y,py,w,h,d,yaw=0) {
     const [x,z] = sitePoint(px,py);
     block(color,x,y,z,w,h,d,yaw);
@@ -96,11 +100,11 @@ export function buildOutskirts({piece,block,lamp,oak,gable,cone,cylinder,sphere,
     [[1518,718],[1568,706],[1601,662],[1590,609],[1576,545]],
     [[1521,136],[1569,139],[1612,177],[1631,220],[1624,294]]
   ].map(points => curve(points));
-  for (const path of exits) shade(path,.83,'#777482',.074);
-  for (const path of links) pave(path,.83,'#747078',.072);
+  for (const path of exits) shade(path,.83,'#777482',.074,0,'road');
+  for (const path of links) pave(path,.83,'#747078',.072,'road');
   const entry = curve([...approachRoad,[2650,1650],[2870,1687],[3120,1800],[3380,1950],[3690,2060]]);
-  shade(entry,1.47,'#c0c8cf',.052);
-  shade(entry,1.17,'#777482',.073);
+  shade(entry,1.47,'#c0c8cf',.052,0,'sidewalk');
+  shade(entry,1.17,'#777482',.073,0,'road');
   const roadSamples = entry.getSpacedPoints(420);
   for (const [x,z,,depth,angle] of approachHomes) {
     const [originX,originZ] = sitePoint(x,z);
@@ -127,7 +131,7 @@ export function buildOutskirts({piece,block,lamp,oak,gable,cone,cylinder,sphere,
     [2121,970],[2290,1008],[2470,1059],[2670,1028],[2890,972],[3180,1060],[3480,1188],
     [3760,1224],[4070,1150],[4500,1200]]);
   shade(river,3.13,'#b1c0c9',.042);
-  shade(river,2.52,'#486781',.064);
+  shade(river,2.52,'#486781',.064,0,'river');
   shade(river,.41,'#587991',.066,.33);
   shade(river,.095,'#86a2b2',.067,-.69);
   for (const [x,z,yaw] of [[1159,854,.33],[1070,876,.05]]) {

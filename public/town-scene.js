@@ -1,13 +1,13 @@
 import * as THREE from './vendor/three.module.min.js';
-import {adventStops, places, sitePoint} from './town-layout.js?v=13';
-import {buildOutskirts} from './town-outskirts.js?v=13';
+import {adventStops, places, sitePoint} from './town-layout.js?v=20';
+import {buildOutskirts} from './town-outskirts.js?v=20';
 import {createShopfront,storefronts} from './town-shops.js?v=19';
 import {createTownTree,treeTopper,treeVarieties} from './town-trees.js?v=19';
 import {createHouseBuilder} from './town-houses.js?v=19';
 import {decorateSquare} from './town-holiday.js?v=19';
-import {buildStreets} from './town-streets.js?v=13';
+import {buildStreets} from './town-streets.js?v=20';
 
-export function buildTown(scene) {
+export function buildTown(scene, inspectBuilding) {
   const box = new THREE.BoxGeometry();
   const cone = new THREE.ConeGeometry(1, 1, 9);
   const cylinder = new THREE.CylinderGeometry(1,1,1,16);
@@ -18,6 +18,7 @@ export function buildTown(scene) {
   gable.translate(0, 0, -.5);
   const bundles = new Map();
   const pickers = [];
+  let lot;
   const anchor = new THREE.Object3D();
   const snow = '#e4ecf3';
   const slate = '#424852';
@@ -26,10 +27,12 @@ export function buildTown(scene) {
   function piece(geometry, color, x, y, z, width, height, depth, yaw = 0, luminous = false) {
     const key = geometry.uuid + color + luminous;
     if (!bundles.has(key)) bundles.set(key, {geometry, color, luminous, matrices: []});
-    anchor.position.set(x, y, z);
+    const scale = lot?.scale ?? 1;
+    anchor.position.set(lot ? lot.x+(x-lot.x)*scale : x, y, lot ? lot.z+(z-lot.z)*scale : z);
     anchor.rotation.set(0, yaw, 0);
-    anchor.scale.set(width, height, depth);
+    anchor.scale.set(width*scale, height, depth*scale);
     anchor.updateMatrix();
+    if (inspectBuilding && lot) inspectBuilding(lot.name,geometry,anchor.matrix);
     bundles.get(key).matrices.push(anchor.matrix.clone());
   }
   const block = (...args) => piece(box, ...args);
@@ -162,10 +165,10 @@ export function buildTown(scene) {
 
   const pickMaterial = new THREE.MeshBasicMaterial();
   function pick(index, height) {
-    const {name,x,z,width,depth,angle} = places[index];
+    const {name,x,z,width,depth,angle,scale} = places[index];
     const hit = new THREE.Mesh(box,pickMaterial);
     hit.position.set(x,height/2,z);
-    hit.scale.set(width+.17,height,depth+.17);
+    hit.scale.set((width+.17)*scale,height,(depth+.17)*scale);
     hit.rotation.y = angle;
     hit.updateMatrixWorld();
     hit.userData = {name,index,x,z,height};
@@ -354,7 +357,12 @@ export function buildTown(scene) {
     }
   }
 
-  places.forEach((_,index) => index < adventStops ? building(index) : neighborhoodBuilding(index));
+  places.forEach((place,index) => {
+    lot = place;
+    if (index < adventStops) building(index);
+    else neighborhoodBuilding(index);
+  });
+  lot = undefined;
   for (const {geometry,color,luminous,matrices} of bundles.values()) {
     const vertexColors = geometry.hasAttribute('color');
     const material = luminous ? new THREE.MeshBasicMaterial({color,vertexColors,toneMapped:!vertexColors}) :
