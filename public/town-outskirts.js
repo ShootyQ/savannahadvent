@@ -35,6 +35,7 @@ function terrain() {
   mesh.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   mesh.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   mesh.setIndex(faces);
+  mesh.userData.groundGrid = {columns:columns+1,rows:rows+1};
   mesh.computeVertexNormals();
   return mesh;
 }

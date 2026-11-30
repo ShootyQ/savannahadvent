@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
 import {adventStops, places, sitePoint, townWidth, townDepth} from './town-layout.js?v=4';
-import {buildOutskirts} from './town-outskirts.js';
+import {buildOutskirts} from './town-outskirts.js?v=6';
 import {buildStreets} from './town-streets.js?v=5';
 
 export function buildTown(scene) {

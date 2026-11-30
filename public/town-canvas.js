@@ -8,6 +8,44 @@ export function canvasRenderer() {
   let width = 0;
   let height = 0;
   let faces;
+  let ground;
+
+  function createGround(geometry,matrix) {
+    const {columns,rows} = geometry.userData.groundGrid;
+    const image = document.createElement('canvas');
+    image.width = columns;
+    image.height = rows;
+    const imageContext = image.getContext('2d');
+    const pixels = imageContext.createImageData(columns,rows);
+    const colors = geometry.attributes.color;
+    const rgb = new THREE.Color();
+    for (let i=0;i<colors.count;i++) {
+      rgb.fromBufferAttribute(colors,i).convertLinearToSRGB();
+      pixels.data.set([255*rgb.r,255*rgb.g,255*rgb.b,255],i*4);
+    }
+    imageContext.putImageData(pixels,0,0);
+    const locations = [0,columns-1,columns*(rows-1)].map(index =>
+      new THREE.Vector3().fromBufferAttribute(geometry.attributes.position,index).applyMatrix4(matrix)
+    );
+    return {image,locations};
+  }
+
+  function drawGround(camera) {
+    if (!ground) return;
+    const [origin,x,z] = ground.locations.map(world => {
+      const screen = world.clone().project(camera);
+      return [(screen.x+1)*width/2,(1-screen.y)*height/2];
+    });
+    const {image} = ground;
+    context.save();
+    context.transform(
+      (x[0]-origin[0])/image.width,(x[1]-origin[1])/image.width,
+      (z[0]-origin[0])/image.height,(z[1]-origin[1])/image.height,
+      origin[0],origin[1]
+    );
+    context.drawImage(image,0,0);
+    context.restore();
+  }
 
   function projectScene(scene, camera) {
     const view = camera.matrixWorldInverse;
@@ -18,13 +56,16 @@ export function canvasRenderer() {
     const normal = new THREE.Vector3();
     const light = new THREE.Vector3(-.35,.7,.55).normalize();
     const color = new THREE.Color();
-    const vertex = new THREE.Color();
     const polygons = [];
     scene.traverse(mesh => {
       if (!mesh.isInstancedMesh) return;
       const position = mesh.geometry.attributes.position;
       const indices = mesh.geometry.index;
-      const colors = mesh.geometry.attributes.color;
+      if (mesh.geometry.userData.groundGrid) {
+        mesh.getMatrixAt(0,transform);
+        ground = createGround(mesh.geometry,transform);
+        return;
+      }
       const count = indices?.count ?? position.count;
       for (let instance = 0; instance < mesh.count; instance++) {
         mesh.getMatrixAt(instance,transform);
@@ -42,16 +83,7 @@ export function canvasRenderer() {
           normal.crossVectors(a.subVectors(q,p),b.subVectors(r,p)).normalize();
           if (normal.z < .0001) continue;
           const brightness = mesh.material.isMeshBasicMaterial ? 1.12 : .55 + .47*Math.max(0,normal.dot(light));
-          color.copy(mesh.material.color);
-          if (colors) {
-            vertex.setRGB(
-              (colors.getX(i)+colors.getX(j)+colors.getX(k))/3,
-              (colors.getY(i)+colors.getY(j)+colors.getY(k))/3,
-              (colors.getZ(i)+colors.getZ(j)+colors.getZ(k))/3
-            );
-            color.multiply(vertex);
-          } else color.multiplyScalar(brightness);
-          const fill = '#' + color.getHexString();
+          const fill = '#' + color.copy(mesh.material.color).multiplyScalar(brightness).getHexString();
           polygons.push({p,q,r,fill,groundLayer,z:(p.z+q.z+r.z)/3});
         }
       }
@@ -79,6 +111,7 @@ export function canvasRenderer() {
       const y = height/2 - origin.y*scale;
       context.fillStyle = '#151e32';
       context.fillRect(0,0,width,height);
+      drawGround(camera);
       for (const {p,q,r,fill} of faces.polygons) {
         const px = x+p.x*scale, qx = x+q.x*scale, rx = x+r.x*scale;
         const py = y-p.y*scale, qy = y-q.y*scale, ry = y-r.y*scale;

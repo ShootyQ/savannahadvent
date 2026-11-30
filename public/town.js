@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
-import {canvasRenderer} from './town-canvas.js?v=5';
+import {canvasRenderer} from './town-canvas.js?v=6';
 import {adventStops, places, townWidth, townDepth} from './town-layout.js?v=4';
-import {addSnow, buildTown} from './town-scene.js?v=5';
+import {addSnow, buildTown} from './town-scene.js?v=6';
 
 const sceneHost = document.getElementById('scene');
 const menu = document.getElementById('places');
