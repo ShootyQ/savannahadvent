@@ -13,7 +13,7 @@
 #days span{color:#adadad}
 #days .opened{background:#725337}
 #status{position:absolute;z-index:6;margin:0;bottom:9.4rem;left:50%;transform:translateX(-50%);background:#121b2e;padding:.5rem .8rem;border-radius:.45rem;text-align:center}
-#door-pin{position:absolute;z-index:3;display:grid;place-items:center;width:3rem;height:3rem;transform:translate(-50%,-108%);border:2px solid #ffe4a1;border-radius:50%;background:radial-gradient(circle at 60% 28%,#347253,#1e3d35 65%);color:#ffedb6;font:1.58rem Georgia,serif;box-shadow:0 0 .9rem #ffb653c9,0 0 1.9rem #b347567d;animation:door-beacon 2.5s ease-in-out infinite;touch-action:manipulation}
+#door-pin{position:absolute;z-index:3;display:flex;align-items:center;width:max-content;min-height:2.75rem;padding:.42rem .75rem;gap:.3rem;transform:translate(-50%,-103%);border:2px solid #ffe4a1;border-radius:50%;background:radial-gradient(circle at 60% 28%,#347253,#1e3d35 65%);color:#ffedb6;font:1.58rem Georgia,serif;box-shadow:0 0 .9rem #ffb653c9,0 0 1.9rem #b347567d;animation:door-beacon 2.5s ease-in-out infinite;touch-action:manipulation}
 #door-pin::after{content:"";position:absolute;top:100%;width:0;height:0;border:.33rem solid transparent;border-top:.53rem solid #ffe4a1}
 @keyframes door-beacon{50%{box-shadow:0 0 1.3rem #ffda89,0 0 2.8rem #bd4e5f9f}}
 @media(prefers-reduced-motion:reduce){#door-pin{animation:none}dialog *{animation:none!important;transition:none!important}}
@@ -45,3 +45,5 @@ dialog::backdrop{background:#080d18c7;backdrop-filter:blur(7px)}
 #gift-title{font-size:1.24rem;color:var(--gold);margin:.3rem 0}
 #gift-copy{line-height:1.5;margin:.5rem auto .9rem;max-width:25rem}
 #return-to-town{padding:.49rem .9rem;font-size:.92rem}
+
+.pin-text{font:600 .82rem system-ui,sans-serif;white-space:nowrap}

@@ -2,7 +2,7 @@ import * as THREE from './vendor/three.module.min.js';
 import {canvasRenderer} from './town-canvas.js?v=8';
 import {places, townWidth, townDepth} from './town-layout.js?v=13';
 import {buildTown} from './town-scene.js?v=13';
-import {reveal,todayDoor} from './app.js?v=15';
+import {reveal,todayDoor} from './app.js?v=17';
 import {makeSnow} from './snowfall.js?v=11';
 
 const sceneHost = document.getElementById('scene');
@@ -11,14 +11,11 @@ const label = document.getElementById('building-label');
 const title = document.getElementById('building-name');
 makeSnow(document.querySelector('.snow'),232);
 const pin = document.getElementById('door-pin');
-const shortcut = document.getElementById('today');
 function openToday() {
   const door = todayDoor();
   if (door) reveal(door.day);
 }
 pin.addEventListener('click',openToday);
-let findToday = openToday;
-shortcut.addEventListener('click',() => findToday());
 let selectBuilding = () => {};
 let clearBuilding = () => {};
 places.map((place,index) => ({...place,index}))
@@ -118,18 +115,23 @@ function startScene() {
     pin.style.top = (1-screen.y)*50+'%';
   }
 
-  findToday = () => {
+  let framedDoor = null;
+  function frameNewDoor() {
     const door = todayDoor();
-    const hit = door && buildings[door.index]?.userData;
-    if (!hit) return openToday();
+    if (!door || door.day === framedDoor) {
+      positionDoorPin();
+      return;
+    }
+    const hit = buildings[door.index]?.userData;
+    if (!hit) return;
+    framedDoor = door.day;
     target.set(hit.x,0,hit.z);
-    camera.zoom = Math.max(camera.zoom,2.6);
+    camera.zoom = Math.max(camera.zoom,1.65);
     label.hidden = true;
     clearBuilding();
     placeCamera();
-    pin.focus();
-  };
-  document.addEventListener('advent-state',positionDoorPin);
+  }
+  document.addEventListener('advent-state',frameNewDoor);
   function placeCamera() {
     camera.position.copy(target).add(offset);
     camera.lookAt(target);
@@ -275,6 +277,7 @@ function startScene() {
   new ResizeObserver(resize).observe(sceneHost);
 
   resize();
+  frameNewDoor();
 
 }
 

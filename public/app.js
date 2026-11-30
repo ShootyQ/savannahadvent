@@ -42,7 +42,7 @@ function render() {
   const current = state.today ?? latest;
   el('date').textContent = state.hold ? 'December 14' : latest ? 'December ' + current : 'December 1–24';
   el('today').hidden = !latest || Boolean(state.hold);
-  el('today').textContent = complete ? 'Find the Christmas Eve door' : 'Find today’s door';
+  el('today').textContent = complete ? 'Open the Christmas Eve door' : 'Open today’s door';
   document.dispatchEvent(new Event('advent-state'));
   el('waiting').textContent = state.hold ? 'Today’s door opens at 4 p.m. Savannah time.' : latest ? '' : 'The first door opens December 1.';
   el('days').replaceChildren(...dates.map(day => {
@@ -59,7 +59,7 @@ function render() {
 
 async function refresh() {
   try {
-    const result = await fetch('/api/state');
+    const result = await fetch('/api/state',{cache:'no-store'});
     el('gate').hidden = result.status !== 401;
     calendar.hidden = !result.ok;
     if (result.ok) {
@@ -105,7 +105,7 @@ export async function reveal(day) {
   if (activeRequest || dialog.open) return;
   activeRequest = true;
   startSound();
-  status.textContent = '';
+  status.textContent = 'Opening your door…';
   try {
     const result = await fetch('/api/door/' + day);
     if (!result.ok) {
@@ -116,7 +116,7 @@ export async function reveal(day) {
     const data = await result.json();
     const art = el('shop-art');
     art.src = data.art;
-    await art.decode().catch(() => {});
+    status.textContent = '';
     el('door-number').textContent = String(day).padStart(2,'0');
     el('shop-date').textContent = 'December ' + day;
     el('shop-name').textContent = data.shop;
@@ -142,9 +142,13 @@ export async function reveal(day) {
   }
 }
 export function todayDoor() {
-  if (!state?.latest || state.hold || !Number.isInteger(state.building)) return null;
-  return {day:state.today ?? state.latest,index:state.building-1};
+  if (!state?.latest || state.hold) return null;
+  return {
+    day:state.today ?? state.latest,
+    index:Number.isInteger(state.building) ? state.building-1 : null
+  };
 }
+el('today').addEventListener('click', () => { const door = todayDoor(); if (door) reveal(door.day); });
 el('close').addEventListener('click', () => dialog.close());
 el('return-to-town').addEventListener('click', () => dialog.close());
 dialog.addEventListener('close', render);

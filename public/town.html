@@ -8,8 +8,8 @@
 <title>Winter in Savannah · 24 Doors, All Yours</title>
 <link rel="stylesheet" href="./town.css?v=15">
 <link rel="stylesheet" href="./snowfall.css?v=11">
-<link rel="stylesheet" href="./calendar.css">
-<script type="module" src="./town.js?v=15"></script>
+<link rel="stylesheet" href="./calendar.css?v=17">
+<script type="module" src="./town.js?v=17"></script>
 </head>
 <body>
 <main class="map">
@@ -33,13 +33,13 @@
     <div><span>YOU FOUND</span><strong id="building-name"></strong></div>
     <button id="clear" type="button" aria-label="Dismiss building label">×</button>
   </aside>
-  <button type="button" id="door-pin" aria-label="Open today’s door" hidden><span aria-hidden="true">✦</span></button>
+  <button type="button" id="door-pin" aria-label="Open today’s door" hidden><span aria-hidden="true">✦</span><span class="pin-text">Open today’s door</span></button>
 <section id="gate" class="panel" hidden>
 <form><label for="passphrase">The town is yours to open</label><div class="entry"><input id="passphrase" name="passphrase" type="password" required autocomplete="current-password" placeholder="Passphrase"><button>Enter</button></div></form>
 </section>
   <section id="calendar" aria-label="Advent calendar" hidden>
     <p id="date" class="eyebrow"></p>
-    <button id="today" type="button" hidden>Find today’s door</button>
+    <button id="today" type="button" hidden>Open today’s door</button>
     <p id="waiting" role="status"></p>
     <details id="past"><summary>December calendar</summary><div id="days"></div></details>
   </section>
