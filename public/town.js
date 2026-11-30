@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import {canvasRenderer} from './town-canvas.js?v=8';
 import {places, townWidth, townDepth} from './town-layout.js?v=13';
-import {buildTown} from './town-scene.js?v=13';
+import {buildTown} from './town-scene.js?v=18';
 import {reveal,todayDoor} from './app.js?v=17';
 import {makeSnow} from './snowfall.js?v=11';
 
@@ -66,7 +66,7 @@ function startScene() {
   const moon = new THREE.DirectionalLight('#a4c0fa',1.72);
   moon.position.set(-13,20,-4);
   scene.add(moon);
-  const street = new THREE.DirectionalLight('#ffc896',.76);
+  const street = new THREE.DirectionalLight('#ffc286',.88);
   street.position.set(5,7,12);
   scene.add(street);
   const buildings = buildTown(scene);
@@ -109,7 +109,7 @@ function startScene() {
       pin.hidden = true;
       return;
     }
-    const screen = new THREE.Vector3(hit.x,hit.height+.37,hit.z).project(camera);
+    const screen = new THREE.Vector3(hit.x,hit.height+.19,hit.z).project(camera);
     pin.hidden = Math.abs(screen.x) > .97 || screen.y > .84 || screen.y < -.96;
     pin.style.left = (screen.x+1)*50+'%';
     pin.style.top = (1-screen.y)*50+'%';

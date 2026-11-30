@@ -4,6 +4,7 @@ import {buildOutskirts} from './town-outskirts.js?v=13';
 import {createShopfront,storefronts} from './town-shops.js';
 import {createTownTree,treeTopper,treeVarieties} from './town-trees.js';
 import {createHouseBuilder} from './town-houses.js';
+import {decorateSquare} from './town-holiday.js';
 import {buildStreets} from './town-streets.js?v=13';
 
 export function buildTown(scene) {
@@ -68,6 +69,12 @@ export function buildTown(scene) {
     piece(cone,'#48404a',x,2.19,z,.24,.19,.24);
     light(x,2.3,z,.052,'#edc08b');
     if (Math.abs(x)<9 && Math.abs(z)<5) {
+      for (let i=0;i<8;i++) {
+        const turn=i*1.91;
+        piece(treeCanopy,'#3d6250',x+Math.cos(turn)*.095,1.02+i*.076,z+Math.sin(turn)*.095,.11,.066,.11);
+      }
+      block('#a34452',x,.99,z+.13,.22,.13,.085);
+      light(x,1.23,z+.14,.035,'#ffe2a7');
       const glow = new THREE.PointLight('#ffb369',13,4.1,2);
       glow.position.set(x,1.87,z);
       scene.add(glow);
@@ -80,6 +87,7 @@ export function buildTown(scene) {
   piece(cylinder,'#9b9892',treeX,.065,treeZ,2.04,.1,2.04);
   piece(cylinder,'#ded1bd',treeX,.145,treeZ,1.91,.11,1.91);
   pine(treeX,treeZ,2.22,true);
+  decorateSquare({piece,block,canopy:treeCanopy});
 
   function oak(px,py,scale) {
     const [x,z] = sitePoint(px,py);
