@@ -124,25 +124,25 @@ export function createHouseBuilder({piece,block,gable,sphere,cone}) {
     }
 
     const colors = strings[scheme%strings.length];
-    const bulbCount = quiet ? 4 : 7;
+    const bulbCount = quiet ? 6 : 9;
     for (let i=0;i<bulbCount;i++) {
       const u = (i/(bulbCount-1)-.5)*width*.89;
       const y = height+.085-.09*Math.sin(Math.PI*i/(bulbCount-1));
-      bulb(colors[i%colors.length],u,y,front+.085,quiet ? .036 : .052);
-      if (!quiet && scheme%3===1) bulb(colors[i%colors.length],u,y,-front-.087,.039);
+      bulb(colors[i%colors.length],u,y,front+.085,quiet ? .051 : .076);
+      if (!quiet && scheme%3===1) bulb(colors[i%colors.length],u,y,-front-.087,.060);
     }
     if (!quiet) {
       for (const side of [-1,1]) {
         for (const v of [-.34,0,.34]) {
-          bulb(colors[(side===1 ? 1 : 0)%colors.length],side*(width/2+.046),height+.055,v*depth,.043);
+          bulb(colors[(side===1 ? 1 : 0)%colors.length],side*(width/2+.046),height+.055,v*depth,.064);
         }
       }
-      const wreath = .106*scale;
+      const wreath = .143*scale;
       for (let step=0;step<6;step++) {
         const turn=step*Math.PI/3;
-        place(sphere,'#36594b',Math.cos(turn)*wreath,.62+Math.sin(turn)*wreath,front+.118,.055,.046,.033);
+        place(sphere,'#36594b',Math.cos(turn)*wreath,.62+Math.sin(turn)*wreath,front+.118,.065,.061,.045);
       }
-      bulb('#dc7b75',0,.52,front+.155,.038);
+      fixture('#b84654',0,.50,front+.155,.153,.056,.041);
       if (scheme%3===0 && width>1.55) {
         for (const side of [-1,1]) {
           fixture('#9c6757',side*width*.39,.19,front+.28,.19,.21,.19);

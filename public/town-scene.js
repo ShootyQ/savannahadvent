@@ -1,10 +1,10 @@
 import * as THREE from './vendor/three.module.min.js';
 import {adventStops, places, sitePoint} from './town-layout.js?v=13';
 import {buildOutskirts} from './town-outskirts.js?v=13';
-import {createShopfront,storefronts} from './town-shops.js';
-import {createTownTree,treeTopper,treeVarieties} from './town-trees.js';
-import {createHouseBuilder} from './town-houses.js';
-import {decorateSquare} from './town-holiday.js';
+import {createShopfront,storefronts} from './town-shops.js?v=19';
+import {createTownTree,treeTopper,treeVarieties} from './town-trees.js?v=19';
+import {createHouseBuilder} from './town-houses.js?v=19';
+import {decorateSquare} from './town-holiday.js?v=19';
 import {buildStreets} from './town-streets.js?v=13';
 
 export function buildTown(scene) {
@@ -36,26 +36,51 @@ export function buildTown(scene) {
   function light(x, y, z, size, color = gold) {
     piece(sphere, color, x,y,z,size,size,size,0,true);
   }
-  function pine(x, z, scale = 1, festive = false) {
-    block('#65504a', x,.35*scale,z,.32*scale,.7*scale,.32*scale);
-    for (let tier = 0; tier < 4; tier++) {
-      const radius = scale * (1.07 - tier * .2);
-      const y = scale * (.98 + tier * .53);
-      piece(cone, tier % 2 ? '#264747' : '#294f49',x,y,z,radius,scale*1.32,radius);
-      piece(cone, snow,x,y+scale*.22,z,radius*.72,scale*1.07,radius*.72);
-      if (festive) {
-        for (let bulb = 0; bulb < 12; bulb++) {
-          const angle = bulb * Math.PI / 6 + tier * 2;
-          light(x + Math.cos(angle)*radius*.77,y-.2*scale,z + Math.sin(angle)*radius*.77,.065*scale,bulb % 3 ? gold : '#ed7e75');
-        }
+  function christmasTree(x,z,scale) {
+    const ornaments = ['#da4258','#eabe59','#d47083','#71c7a5','#a8caff'];
+    const lights = ['#fff0b1','#ffe09a','#ffb297','#e0f5c1'];
+    block('#65504a',x,.38*scale,z,.34*scale,.76*scale,.34*scale);
+    for (let tier=0;tier<5;tier++) {
+      const radius=(1.14-tier*.165)*scale;
+      const y=(1.02+tier*.49)*scale;
+      piece(cone,tier%2 ? '#1e4a3f' : '#24594b',x,y,z,radius,scale*1.28,radius);
+      piece(cone,'#9cbdb0',x,y+scale*.21,z,radius*.61,scale*.81,radius*.61);
+      const segments = 24;
+      const course = Array.from({length:segments},(_,i) => {
+        const theta=i/segments*Math.PI*2;
+        return new THREE.Vector3(
+          Math.cos(theta)*radius*.83,
+          -scale*(.28+.064*Math.sin(theta*3+tier)),
+          Math.sin(theta)*radius*.83
+        );
+      });
+      const garland = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(course,true),48,scale*.022,5,true);
+      piece(garland,'#e9ad53',x,y,z,1,1,1,0,true);
+      const count = 12-tier;
+      for (let i=0;i<count;i++) {
+        const theta=i/count*Math.PI*2+tier*.72;
+        const dx=Math.cos(theta), dz=Math.sin(theta);
+        const ox=x+dx*radius*.74;
+        const oz=z+dz*radius*.74;
+        const oy=y+scale*(-.087+.088*Math.cos(i*2.4+tier));
+        const size=scale*(.104-tier*.010+(i%3)*.009);
+        piece(sphere,ornaments[(i+tier*2)%ornaments.length],ox,oy,oz,size,size*1.09,size,0,true);
+        piece(cylinder,'#ffd68a',ox,oy+size*1.04,oz,size*.31,size*.30,size*.31,0,true);
+        light(ox+dx*size*.73,oy+size*.43,oz+dz*size*.73,size*.25,'#fff1b5');
+      }
+      for (let i=0;i<segments;i++) {
+        const a=i/segments*Math.PI*2;
+        const p=course[i];
+        const r=radius*.056;
+        light(x+p.x+Math.cos(a)*r,y+p.y-scale*.012,z+p.z+Math.sin(a)*r,scale*.051,lights[(i+tier)%lights.length]);
       }
     }
-    if (festive) {
-      piece(treeTopper(),'#ffe2a1',x,3.52*scale,z,.223*scale,.223*scale,.29*scale,.39,true);
-      const star = new THREE.PointLight('#ffae58', 22, 12, 2);
-      star.position.set(x,2.1*scale,z);
-      scene.add(star);
-    }
+    const topper=treeTopper();
+    piece(topper,'#ffd181',x,3.50*scale,z,.304*scale,.304*scale,.34*scale,.39,true);
+    piece(topper,'#fff3bb',x,3.50*scale,z+.07,.195*scale,.195*scale,.27*scale,.39,true);
+    const glow=new THREE.PointLight('#ffbf6d',29,13,2);
+    glow.position.set(x,2.5*scale,z);
+    scene.add(glow);
   }
   function lamp(x,z) {
     block('#323339',x,.14,z,.39,.23,.39);
@@ -73,8 +98,8 @@ export function buildTown(scene) {
         const turn=i*1.91;
         piece(treeCanopy,'#3d6250',x+Math.cos(turn)*.095,1.02+i*.076,z+Math.sin(turn)*.095,.11,.066,.11);
       }
-      block('#a34452',x,.99,z+.13,.22,.13,.085);
-      light(x,1.23,z+.14,.035,'#ffe2a7');
+      block('#a34452',x,.99,z+.13,.30,.17,.10);
+      light(x,1.23,z+.14,.066,'#ffe2a7');
       const glow = new THREE.PointLight('#ffb369',13,4.1,2);
       glow.position.set(x,1.87,z);
       scene.add(glow);
@@ -86,7 +111,7 @@ export function buildTown(scene) {
   const [treeX,treeZ] = sitePoint(732,397);
   piece(cylinder,'#9b9892',treeX,.065,treeZ,2.04,.1,2.04);
   piece(cylinder,'#ded1bd',treeX,.145,treeZ,1.91,.11,1.91);
-  pine(treeX,treeZ,2.22,true);
+  christmasTree(treeX,treeZ,2.61);
   decorateSquare({piece,block,canopy:treeCanopy});
 
   function oak(px,py,scale) {

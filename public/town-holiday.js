@@ -19,7 +19,7 @@ export function decorateSquare({piece,block,canopy}) {
   for (const [i,[dx,dz,size]] of [[-1.15,.72,.47],[-.80,1.12,.36],[-.25,1.52,.65],
     [.42,1.46,.41],[.86,1.24,.52],[1.2,.80,.36],[1.55,.43,.53],[-1.38,-.34,.39],
     [-.97,-1.12,.45],[.96,-1.03,.37],[1.52,-.28,.40]].entries()) {
-    parcel(cx+dx,cz+dz,size,[red,'#436c58','#b77c5a'][i%3],i%3===1?cream:'#e5bd76',i*.39);
+    parcel(cx+dx*1.24,cz+dz*1.24,size*1.12,[red,'#436c58','#b77c5a'][i%3],i%3===1?cream:'#e5bd76',i*.39);
   }
 
   function post(x,z,height) {
@@ -49,7 +49,7 @@ export function decorateSquare({piece,block,canopy}) {
       const y=hang(u);
       block(evergreen,x,y,z,.048,.054,
         Math.hypot(bx-ax,bz-az)/segments+.031,Math.atan2(bx-ax,bz-az));
-      if (i%2===0) dot(bulbs[(i/2)%bulbs.length],x,y-.07,z,.07,true);
+      if (i%2===0) dot(bulbs[(i/2)%bulbs.length],x,y-.075,z,.097,true);
     }
   }
 
@@ -74,7 +74,7 @@ export function decorateSquare({piece,block,canopy}) {
       detail(stripe%2 ? cream : color,stripe*.19,1.48,0,.195,.115,.79);
       detail(stripe%2 ? cream : color,stripe*.19,1.40,.37,.195,.10,.115);
       detail(evergreen,stripe*.188,1.31,.38,.165,.032,.05);
-      if (stripe%2===0) detail(brass,stripe*.19,1.27,.42,.063,.068,.04,true);
+      if (stripe%2===0) detail(brass,stripe*.19,1.27,.42,.079,.085,.06,true);
     }
     for (const side of [-1,1]) {
       detail(side>0?'#7e994f':'#ca6a60',side*.27,.76,.11,.17,.13,.15);

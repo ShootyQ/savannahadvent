@@ -83,7 +83,7 @@ export function createShopfront({piece,block,sphere,cone,cylinder}) {
       block(color,x+cosine*u+sine*v,y,z-sine*u+cosine*v,w,h,d,angle,lit);
     }
     const round = (color,u,y,v,rad,thick,lit=false) => place(disc,color,u,y,v,rad,rad,thick,lit);
-    const bulb = (color,u,y,v,size=.056) => place(sphere,color,u,y,v,size,size,size,true);
+    const bulb = (color,u,y,v,size=.080) => place(sphere,color,u,y,v,size,size,size,true);
 
     function sign(y,depthOffset,span) {
       if (!name) return;
@@ -95,11 +95,13 @@ export function createShopfront({piece,block,sphere,cone,cylinder}) {
     }
 
     function wreath(u,y,v,radius) {
-      for (let i=0;i<10;i++) {
-        const angle = i*Math.PI/5;
-        place(sphere,greenery,u+radius*Math.cos(angle),y+radius*Math.sin(angle),v,.065,.066,.033);
+      radius *= 1.26;
+      for (let i=0;i<12;i++) {
+        const angle = i*Math.PI/6;
+        place(sphere,greenery,u+radius*Math.cos(angle),y+radius*Math.sin(angle),v,.081,.080,.040);
       }
-      bulb('#d36f72',u,y-radius,v+.025,.055);
+      detail('#c84b59',u,y-radius,v+.042,.195,.078,.039);
+      detail('#e2747d',u,y-radius-.045,v+.06,.066,.13,.032);
     }
 
     function tree(u,y,v,size) {
@@ -129,19 +131,20 @@ export function createShopfront({piece,block,sphere,cone,cylinder}) {
     // Roofline lights wrap the side and rear eaves so they're visible from the map camera.
     for (const end of [-1,1]) {
       const eave = height+.13;
-      for (let i=0;i<9;i++) {
-        const u = (i/8-.5)*width*.92;
-        const y = eave-.095*Math.sin(i/8*Math.PI);
-        bulb(bulbs[(i+index+2*end+4)%bulbs.length],u,y,end*(front+.095));
+      for (let i=0;i<11;i++) {
+        const u = (i/10-.5)*width*.92;
+        const y = eave-.10*Math.sin(i/10*Math.PI);
+        detail(i%2?'#38664d':'#2b563f',u,y+.027,end*(front+.083),width*.092,.051,.058);
+        bulb(bulbs[(i+index+2*end+4)%bulbs.length],u,y,end*(front+.115));
       }
       for (let i=0;i<5;i++) {
-        bulb(bulbs[(i+index)%bulbs.length],end*(width/2+.082),eave,(i/4-.5)*depth*.90,.046);
+        bulb(bulbs[(i+index)%bulbs.length],end*(width/2+.082),eave,(i/4-.5)*depth*.90,.074);
       }
     }
     if (theme==='home') {
       wreath(0,1.06,front+.146,.178);
       for (const side of [-1,1]) {
-        tree(side*width*.32,.48,front+.18,.73);
+        tree(side*width*.32,.48,front+.18,1.0);
         detail(side>0?'#ae6e61':'#567460',side*.44,.38,front+.31,.20,.19,.17);
         detail('#e5be82',side*.44,.39,front+.404,.042,.20,.018);
       }
@@ -151,7 +154,7 @@ export function createShopfront({piece,block,sphere,cone,cylinder}) {
     if (roof==='hotel' || roof==='shelter') {
       for (const side of [-1,1]) {
         wreath(side*width*.28,shopY-.38,front+.225,.15);
-        tree(side*width*.34,.53,front+.18,.87);
+        tree(side*width*.34,.53,front+.18,1.12);
       }
       if (theme==='clock') {
         round('#503d40',0,shopY+.34,front+.24,.205,.09);

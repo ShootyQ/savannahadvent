@@ -38,7 +38,7 @@ export function createTownTree({piece,cone,cylinder,canopy}) {
       piece(geometry,color,x+scale*(cosine*u+sine*v),scale*y,z+scale*(cosine*v-sine*u),
         scale*w,scale*h,scale*d,yaw,lit);
     }
-    function light(color,u,y,v,radius=.058) {
+    function light(color,u,y,v,radius=.080) {
       form(canopy,color,u,y,v,radius,radius,radius,true);
     }
     function necklace(y,radius,depth,count,phase=.0,drape=.045) {
@@ -71,8 +71,8 @@ export function createTownTree({piece,cone,cylinder,canopy}) {
         for (const [i,branch] of branches.entries()) {
           form(branch,i%2?'#b6bac0':'#d8d9d5',0,0,0,1,1,1);
           const [tx,ty,tz] = birchBranches[i][1];
-          light(palette[i%palette.length],tx,ty,tz,.055);
-          light(palette[(i+1)%palette.length],tx*.86,ty-.17,tz*.88,.05);
+          light(palette[i%palette.length],tx,ty,tz,.074);
+          light(palette[(i+1)%palette.length],tx*.86,ty-.17,tz*.88,.071);
         }
         necklace(.72,.094,.096,6,.07,.21);
         break;
@@ -83,7 +83,7 @@ export function createTownTree({piece,cone,cylinder,canopy}) {
           form(cone,snow,0,y+.16,0,r*.66,h*.78,r*.60);
           necklace(y-h*.29,r*.84,r*.78,9,i*.68,.032);
         }
-        light(gold,0,1.96,0,.066);
+        light(gold,0,1.96,0,.087);
         break;
       case 'magnolia':
         form(cylinder,'#706057',0,.44,0,.107,.88,.115);
@@ -102,7 +102,7 @@ export function createTownTree({piece,cone,cylinder,canopy}) {
           const turn=step*.93;
           const radius=.38-.017*step;
           light(palette[step%palette.length],Math.cos(turn)*radius,
-            .65+step*.102,Math.sin(turn)*radius*.90,.054);
+            .65+step*.102,Math.sin(turn)*radius*.90,.073);
         }
         break;
       case 'holly':
