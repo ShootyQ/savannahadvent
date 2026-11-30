@@ -8,7 +8,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 button{color:#202022;background:var(--gold);border:1px solid transparent;border-radius:99px;padding:.75rem 1.25rem}
 .quiet{color:#fff4df;background:#111927dc;border-color:#deb98270}
 .town{position:relative;isolation:isolate;min-height:100svh;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
-.town-art,.shade,.snow,.markers{position:absolute;inset:0;pointer-events:none}
+.town-art,.shade,.snow{position:absolute;inset:0;pointer-events:none}
 .town-art{z-index:-3}
 .town-art img{width:100%;height:100%;object-fit:cover;object-position:var(--focus,50%) center;transition:object-position .65s}
 .shade{z-index:-2;background:linear-gradient(180deg,#0c1524ea 0%,#0c15246b 28%,transparent 52%,#0c1524ce 83%,#0c1524 100%)}
@@ -34,26 +34,35 @@ input{width:100%;min-width:0;border:1px solid #deb98270;border-radius:999px;padd
 #days button,#days span{border-radius:.45rem;padding:.6rem 0;min-width:0;font:.85rem system-ui,sans-serif}
 #days span{color:#bbb4a8}
 #days .opened{background:#846139;color:#fff4df}
-.marker{position:absolute;left:var(--x);top:var(--y);width:12px;height:12px;border-radius:100%;background:#ffce84;box-shadow:0 0 20px 7px #ffc47098;transform:translate(-50%,-50%)}
-.marker.current{outline:1px solid #ffecd0;outline-offset:5px}
-dialog{width:min(92vw,32rem);max-height:90svh;overflow:auto;padding:0;color:#fff4df;background:#121c2e;border:1px solid #a48a62;border-radius:1.25rem;box-shadow:0 18px 90px #000b;text-align:center}
-dialog::backdrop{background:#070d18b8;backdrop-filter:blur(5px)}
-.close{position:absolute;z-index:3;right:.7rem;top:.7rem;padding:.25rem .7rem;font-size:1.4rem}
-.shop{position:relative;height:clamp(12rem,40vh,21rem);background:#101a2a;perspective:600px;overflow:hidden}
-.shop img{width:100%;height:100%;object-fit:contain}
-.doorway{position:absolute;left:50%;bottom:17%;width:13%;height:33%;transform:translateX(-50%);border:2px solid #ad8152;border-radius:46% 46% 0 0 / 22% 22% 0 0;background:radial-gradient(ellipse at bottom,#fff5ba,#fcab4f 65%,#85512e);box-shadow:0 0 35px #ffca78a8;perspective:350px}
-.door{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle at 78% 55%,#e9be75 0 4%,transparent 5%),repeating-linear-gradient(90deg,#58332a 0 9%,#704538 10% 20%);transform-origin:left;transition:transform .8s cubic-bezier(.2,.7,.25,1)}
-.open .door{transform:rotateY(-112deg)}
-.gift{padding:.8rem 1.2rem 1.7rem;opacity:0;transform:translateY(.4rem);transition:opacity .35s .5s,transform .35s .5s}
-.open .gift{opacity:1;transform:none}
-h2{font-size:clamp(2rem,7vw,3.25rem);font-weight:400;margin:.15em 0}
-#gift-title{font-size:1.25rem;color:var(--gold);margin:.35rem 0}
-#gift-copy{line-height:1.5;margin:.45rem auto 0;max-width:26rem}
-@media(max-width:680px){.town-art img{object-position:var(--focus,53%) center}.markers{display:none}.sound{top:auto;bottom:.45rem;right:.45rem}#calendar{padding-bottom:3.4rem}}
+@media(max-width:680px){.town-art img{object-position:var(--focus,53%) center}.sound{top:auto;bottom:.45rem;right:.45rem}#calendar{padding-bottom:3.4rem}}
 @media(prefers-reduced-motion:reduce){.snow{display:none}*,*::before,*::after{transition:none!important;animation:none!important}}
-.marker{padding:0;border:0;pointer-events:auto;z-index:1}
-.shop{width:min(100%,clamp(12rem,40vh,21rem));margin:auto}
-.doorway{left:var(--door-x,50%);bottom:var(--door-y,13%);width:var(--door-w,12%);height:var(--door-h,23%)}
 .explore{position:absolute;z-index:3;top:1rem;left:1rem;color:#fff4df;background:#111927dc;border:1px solid #deb98270;border-radius:999px;padding:.7rem 1rem;text-decoration:none;font:.85rem system-ui,sans-serif}
 .explore:focus-visible{outline:2px solid white;outline-offset:4px}
 @media(max-width:680px){.explore{top:auto;bottom:.45rem;left:.45rem}}
+dialog{width:min(94vw,34rem);max-height:94svh;overflow:auto;padding:0;color:#fff4df;background:#151b29;border:1px solid #ad8961;border-radius:1.2rem;box-shadow:0 24px 110px #000d;text-align:center}
+dialog::backdrop{background:#080d18c7;backdrop-filter:blur(7px)}
+.close{position:absolute;z-index:4;right:.65rem;top:.65rem;padding:.24rem .7rem;font-size:1.4rem}
+.reveal-stage{position:relative;isolation:isolate;overflow:hidden;padding:1.15rem 2rem .45rem;background:radial-gradient(ellipse at 50% 70%,#815434 0%,#302237 48%,#121724 86%)}
+.reveal-arch{position:relative;isolation:isolate;perspective:610px;width:min(100%,20rem,40svh);aspect-ratio:1.12;margin:auto;border:3px solid #a88250;border-radius:45% 45% .45rem .45rem / 33% 33% .45rem .45rem;background:#111927;box-shadow:0 0 0 4px #372b31,0 0 0 5px #b48a584a,0 0 44px #ffbc6b44}
+.reveal-arch img,.threshold-glow{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;object-fit:cover}
+.reveal-arch img{filter:brightness(.68);transform:scale(.97);transition:filter .75s .25s,transform 1.05s .13s}
+.open .reveal-arch img{filter:brightness(1.05);transform:none}
+.threshold-glow{background:radial-gradient(ellipse at 50% 68%,#ffe5ad9c,transparent 69%);opacity:0;pointer-events:none}
+.open .threshold-glow{animation:lantern-light 1.35s .16s both}
+@keyframes lantern-light{0%,100%{opacity:0}38%{opacity:1}}
+.door-panel{position:absolute;z-index:2;display:grid;place-items:center;top:0;bottom:0;width:50%;background:repeating-linear-gradient(90deg,#5a3136 0 13%,#6a3a3b 14% 24%);box-shadow:inset 0 0 12px #1a1118;border:2px solid #9e734d;transition:transform 1s cubic-bezier(.21,.67,.35,1),opacity .45s .54s}
+.door-panel::before{content:"";position:absolute;inset:10% 14%;border:1px solid #d1a67275;border-radius:inherit}
+.door-panel span{color:#e2b981;font-size:1.45rem;text-shadow:0 0 12px #de935a}
+.door-panel.left{left:0;border-radius:90% 0 0 .35rem / 33% 0 0 .35rem;transform-origin:left center}
+.door-panel.right{right:0;border-radius:0 90% .35rem 0 / 0 33% .35rem 0;transform-origin:right center}
+.open .door-panel.left{transform:rotateY(-112deg)}
+.open .door-panel.right{transform:rotateY(112deg)}
+.open .door-panel{opacity:0}
+#door-number{position:absolute;z-index:3;top:44%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:2.75rem;height:2.75rem;border:1px solid #f3ca8a;border-radius:50%;background:#483038;color:#ffdfa1;font-size:1.18rem;transition:opacity .25s}
+.open #door-number{opacity:0}
+.gift{padding:.55rem 1.25rem 1.2rem;opacity:0;transform:translateY(.5rem);transition:opacity .45s .65s,transform .45s .65s}
+.open .gift{opacity:1;transform:none}
+.gift h2{font-size:clamp(1.85rem,6vw,3rem);font-weight:400;margin:.10em 0}
+#gift-title{font-size:1.24rem;color:var(--gold);margin:.3rem 0}
+#gift-copy{line-height:1.5;margin:.5rem auto .9rem;max-width:25rem}
+#return-to-town{padding:.49rem .9rem;font-size:.92rem}

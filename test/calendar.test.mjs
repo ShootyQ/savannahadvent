@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import {calendar, unlocked} from '../src/worker.mjs';
 
 test('Savannah midnight boundaries and Christmas Eve retention', () => {
+  assert.equal(unlocked(new Date('2026-12-14T20:59:59Z')),13);
+  assert.equal(unlocked(new Date('2026-12-14T21:00:00Z')),14);
   for (let day = 1; day <= 24; day++) {
     const midnight = Date.UTC(2026, 11, day, 5);
     assert.equal(unlocked(new Date(midnight - 1)), day - 1);
-    assert.equal(unlocked(new Date(midnight)), day);
+    assert.equal(unlocked(new Date(midnight)), day === 14 ? 13 : day);
   }
   assert.equal(unlocked(new Date('2027-01-01T00:00:00Z')), 24);
 });

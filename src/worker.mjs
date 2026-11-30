@@ -1,5 +1,5 @@
 const decoder = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit'
+  timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23'
 });
 const encoder = new TextEncoder();
 const YEAR = 2026;
@@ -8,7 +8,8 @@ const SESSION_SECONDS = 45 * 86400;
 export function unlocked(date) {
   const parts = Object.fromEntries(decoder.formatToParts(date).map(({type, value}) => [type, Number(value)]));
   if (parts.year < YEAR || (parts.year === YEAR && parts.month < 12)) return 0;
-  return parts.year > YEAR ? 24 : Math.min(24, parts.day);
+  if (parts.year > YEAR || parts.day > 24) return 24;
+  return parts.day === 14 && parts.hour < 16 ? 13 : parts.day;
 }
 
 function response(body, status = 200, headers = {}) {
@@ -91,13 +92,15 @@ export function calendar(assets, clock = () => new Date()) {
       if (!cookie || Number(cookie[1]) <= now.getTime() / 1000 ||
         !equal(cookie[2], await sign(secret, 'advent:' + cookie[1]))) return json({}, 401);
       const latest = unlocked(now);
-      if (url.pathname === '/api/state') return json({latest, complete: latest === 24 && now >= new Date('2026-12-25T05:00:00Z')});
+      if (url.pathname === '/api/state') return json({latest, hold: latest === 13 && now >= new Date('2026-12-14T05:00:00Z'), complete: latest === 24 && now >= new Date('2026-12-25T05:00:00Z')});
       const match = url.pathname.match(/^\/(api\/door\/|shop\/)([1-9]|1\d|2[0-4])$/);
       if (!match || Number(match[2]) > latest) return response(null, 404);
-      if (match[1] === 'shop/') return asset ? response(asset.body, 200, {'Content-Type': asset.type}) : response(null, 404);
-      const entry = JSON.parse(env.ADVENT_REVEALS || '[]')[Number(match[2]) - 1];
-      if (!entry) return json({error: 'This surprise is still being prepared.'}, 503);
-      return json({shop: entry[0], gift: entry[1], copy: entry[2], art: '/shop/' + match[2]});
+      const day = Number(match[2]);
+      const entry = JSON.parse(env.ADVENT_REVEALS || '[]')[day-1];
+      const art = assets['/shop/' + (entry?.[3] ?? day)];
+      if (match[1] === 'shop/') return art ? response(art.body,200,{'Content-Type':art.type}) : response(null,404);
+      if (!entry) return json({error:'This surprise is still being prepared.'},503);
+      return json({shop:entry[0],gift:entry[1],copy:entry[2],art:'/shop/'+day});
     }
   };
 }

@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
 import {canvasRenderer} from './town-canvas.js?v=8';
-import {adventStops, places, townWidth, townDepth} from './town-layout.js?v=13';
+import {places, townWidth, townDepth} from './town-layout.js?v=13';
 import {buildTown} from './town-scene.js?v=13';
 import {connectMusic} from './music.js?v=10';
 import {makeSnow} from './snowfall.js?v=11';
@@ -13,18 +13,10 @@ makeSnow(document.querySelector('.snow'),232);
 connectMusic(document.getElementById('sound'));
 let selectBuilding = () => {};
 let clearBuilding = () => {};
-const groups = ['Advent stops','Around town'].map(label => {
-  const group = document.createElement('optgroup');
-  group.label = label;
-  menu.append(group);
-  return group;
-});
-places.forEach(({name,type},index) => {
-  if (type === 'home' && name.startsWith('Cottage ') || type === 'rowhouse') return;
-  const isAdvent = index < adventStops;
-  const text = isAdvent ? String(index+1).padStart(2,'0') + ' · ' + name : name;
-  groups[Number(!isAdvent)].append(new Option(text,String(index)));
-});
+places.map((place,index) => ({...place,index}))
+  .filter(({name,type}) => type !== 'rowhouse' && !name.startsWith('Cottage '))
+  .sort((a,b) => a.name.localeCompare(b.name))
+  .forEach(({name,index}) => menu.add(new Option(name,String(index))));
 menu.addEventListener('change', () => {
   if (!menu.value) {
     label.hidden = true;

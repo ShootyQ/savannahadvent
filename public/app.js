@@ -4,18 +4,11 @@ import {makeSnow} from './snowfall.js?v=11';
 const el = id => document.getElementById(id);
 const calendar = el('calendar');
 const dialog = el('reveal');
-const town = document.querySelector('.town');
 const status = el('status');
 const dates = Array.from({length:24}, (_, index) => index + 1);
-const coordinates = [
-  [53,64],[42,54],[59,51],[36,62],[67,61],[54,44],[71,49],[32,49],
-  [45,69],[60,71],[72,72],[30,69],[37,40],[66,39],[48,35],[57,35],
-  [27,55],[77,57],[43,77],[55,79],[66,79],[31,77],[74,40],[52,54]
-];
 let state;
 let opened = new Set();
 let activeRequest = false;
-let nextDoor;
 const music = connectMusic(el('sound'));
 try { opened = new Set(JSON.parse(localStorage.getItem('advent-opened') || '[]')); } catch {}
 
@@ -50,11 +43,10 @@ function startSound() {
 function render() {
   const {latest, complete} = state;
   const current = state.today ?? latest;
-  el('date').textContent = latest ? 'December ' + current : 'December 1–24';
-  el('today').hidden = !latest;
+  el('date').textContent = state.hold ? 'December 14' : latest ? 'December ' + current : 'December 1–24';
+  el('today').hidden = !latest || Boolean(state.hold);
   el('today').textContent = complete ? 'Revisit Christmas Eve' : opened.has(current) ? 'Reopen today’s door' : 'Open today’s door';
-  el('waiting').textContent = latest ? '' : 'The first door opens December 1.';
-  town.style.setProperty('--focus', (coordinates[current - 1]?.[0] || 50) + '%');
+  el('waiting').textContent = state.hold ? 'Today’s door opens at 4 p.m. Savannah time.' : latest ? '' : 'The first door opens December 1.';
   el('days').replaceChildren(...dates.map(day => {
     const available = day <= latest;
     const item = document.createElement(available ? 'button' : 'span');
@@ -64,20 +56,7 @@ function render() {
     if (available) item.addEventListener('click', () => reveal(day));
     return item;
   }));
-  el('markers').replaceChildren(...dates.filter(day => day <= latest && (opened.has(day) || day === current)).map(day => {
-    const item = document.createElement('button');
-    item.type = 'button';
-    item.tabIndex = -1;
-    item.className = 'marker' + (day === current ? ' current' : '');
-    item.style.setProperty('--x', coordinates[day - 1][0] + '%');
-    item.style.setProperty('--y', coordinates[day - 1][1] + '%');
-    item.addEventListener('click', () => reveal(day));
-    return item;
-  }));
-  if (current && nextDoor !== current) {
-    nextDoor = current;
-    new Image().src = '/shop/' + current;
-  }
+
 }
 
 async function refresh() {
@@ -88,7 +67,7 @@ async function refresh() {
     if (result.ok) {
       const updated = await result.json();
       const changed = !state || state.latest !== updated.latest ||
-        state.complete !== updated.complete || state.today !== updated.today;
+        state.complete !== updated.complete || state.today !== updated.today || state.hold !== updated.hold;
       state = updated;
       if (changed) render();
     } else if (result.status !== 401) {
@@ -136,6 +115,7 @@ async function reveal(day) {
     const art = el('shop-art');
     art.src = data.art;
     await art.decode().catch(() => {});
+    el('door-number').textContent = String(day).padStart(2,'0');
     el('shop-date').textContent = 'December ' + day;
     el('shop-name').textContent = data.shop;
     el('gift-title').textContent = data.gift;
@@ -143,6 +123,7 @@ async function reveal(day) {
     dialog.classList.remove('open');
     dialog.showModal();
     requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!dialog.open) return;
       dialog.classList.add('open');
       if (audio && !music.isMuted()) {
         note(84, audio.currentTime + .02, .8, .11);
@@ -160,6 +141,7 @@ async function reveal(day) {
 }
 el('today').addEventListener('click', () => reveal(state.today ?? state.latest));
 el('close').addEventListener('click', () => dialog.close());
+el('return-to-town').addEventListener('click', () => dialog.close());
 dialog.addEventListener('close', render);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 setInterval(() => { if (!document.hidden) refresh(); }, 15000);
