@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.min.js';
-import {approachHomes,approachRoad,sitePoint} from './town-layout.js?v=10';
-import {curve,railPoints,ribbon} from './town-streets.js?v=10';
+import {approachHomes,approachRoad,sitePoint} from './town-layout.js?v=13';
+import {curve,railPoints,ribbon} from './town-streets.js?v=13';
 
 const night = new THREE.Color('#151e32');
 const snow = new THREE.Color('#e0e8ef');
@@ -111,7 +111,7 @@ export function buildOutskirts({piece,block,lamp,oak,gable,cone,cylinder,sphere,
     const driveway = new THREE.LineCurve3(door,nearest);
     piece(ribbon(driveway,.24),'#adacae',0,.065,0,1,1,1);
   }
-  for (const point of [[1187,952],[1279,1028],[1360,1056],[1445,1147],[1507,1165]]) {
+  for (const point of [[1203,945],[1284,1012],[1369,1056],[1460,1126],[1507,1165]]) {
     lamp(...sitePoint(...point));
   }
   const footpath = curve([[108,168],[83,143],[79,103],[40,72],[11,45],[-50,36],[-103,5],
@@ -147,7 +147,7 @@ export function buildOutskirts({piece,block,lamp,oak,gable,cone,cylinder,sphere,
       at(line===0?'#b59675':'#8d8586',x+line*3,.077,py+line*4,.33-line*.064,.008,.047,.16);
     }
   }
-  for (const [x,z] of [[1127,813],[1191,907],[1229,812],[1475,814]]) lamp(...sitePoint(x,z));
+  for (const [x,z] of [[1116,816],[1191,907],[1229,812],[1475,814]]) lamp(...sitePoint(x,z));
 
   // The churchyard sits off the road, behind snow-capped brick walls.
   for (const [x,z,w,d] of [[1285,199,3.83,.11],[1248,172,.11,2.75],[1322,175,.11,2.42]]) {
@@ -178,12 +178,12 @@ export function buildOutskirts({piece,block,lamp,oak,gable,cone,cylinder,sphere,
   smallBuilding(-137,523,2.2,1.28,1.31,-.64,'#a1aab9','#e2a975');
   const cottages = [[-44,730,.42],[-166,796,-.1],[-299,829,.19],[1331,929,.1],
     [1408,974,-.2],[1512,917,.12],[1604,862,.3],[1668,238,-.15],[1732,245,-.09],
-    [1363,-122,.25],[1476,-155,-.11],[1542,-98,.27]];
+    [1363,-122,.25],[1476,-155,-.11],[1535,-105,.27]];
   cottages.forEach(([px,py,angle],variant) => {
     const [x,z] = sitePoint(px,py);
     house({x,z,angle,variant,width:1.67,depth:1.37,quiet:true});
   });
-  lamp(...sitePoint(-119,481));
+  lamp(...sitePoint(-116,489));
 
   // Irregular copses and drifts obscure the old rectangular boundary.
   const grove = [[-129,70],[-55,73],[-88,-24],[-144,-3],[-183,-65],[-42,-87],[30,-45],

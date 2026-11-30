@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import {sitePoint} from './town-layout.js?v=10';
+import {sitePoint} from './town-layout.js?v=13';
 
 const loop = [[450,328],[503,297],[637,283],[792,289],[937,307],[981,323],[1005,371],
   [1012,434],[997,510],[909,521],[769,524],[627,515],[508,521],[451,526],[429,477],[430,406]];
@@ -105,7 +105,7 @@ export function buildStreets(piece,block,lamp) {
   for (const {points,width,closed} of streets) {
     const path = curve(points,closed);
     add(ribbon(path,width+.52),'#cbcbca',.056);
-    add(ribbon(path,width),closed ? '#655b61' : '#747078',.071);
+    add(ribbon(path,width),'#6d6771',.071);
   }
   const parkRoad = curve(loop,true);
   for (const {points,connections} of parkPaths) {
@@ -155,10 +155,10 @@ export function buildStreets(piece,block,lamp) {
     }
   }
 
-  for (const raw of [[480,341],[590,304],[817,315],[949,337],[992,453],[954,510],[818,509],
-    [646,501],[508,509],[445,445],[426,332],[363,234],[258,221],[240,580],[410,602],
-    [593,606],[887,612],[1067,596],[1219,514],[1290,305],[1410,244],[1199,95],
-    [984,146],[625,144],[177,642],[443,676],[1127,716]]) {
+  for (const raw of [[480,341],[593,309],[817,315],[949,337],[987,453],[954,496],[818,500],
+    [646,492],[508,497],[451,445],[422,331],[363,234],[262,226],[236,582],[410,602],
+    [593,606],[904,637],[1067,596],[1212,514],[1262,288],[1410,251],[1208,111],
+    [991,134],[618,130],[178,650],[443,676],[1120,711]]) {
     lamp(...sitePoint(...raw));
   }
 }
