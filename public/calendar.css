@@ -1,4 +1,4 @@
-#gate,#calendar{position:absolute;z-index:4;left:50%;bottom:clamp(.75rem,3vw,2rem);transform:translateX(-50%);width:min(92vw,23rem);text-align:center;padding:.8rem 1rem;background:#121b2ef2;border:1px solid #c5a5748f;border-radius:1rem;color:#fff4df}
+#gate,#calendar{pointer-events:auto;grid-column:2;grid-row:2;text-align:center;padding:.8rem 1rem;background:#121b2ef2;border:1px solid #c5a5748f;border-radius:1rem;color:#fff4df}
 #gate label{display:block;margin-bottom:.55rem}
 .entry{display:flex;gap:.4rem}
 .entry input{min-width:0;flex:1;padding:.52rem .7rem;background:#101827;border:1px solid #c5a5748f;border-radius:.55rem;color:inherit;font:inherit}
@@ -12,15 +12,22 @@
 #days button,#days span{border-radius:.4rem;padding:.36rem 0;font:.8rem system-ui,sans-serif}
 #days span{color:#adadad}
 #days .opened{background:#725337}
-#status{position:absolute;z-index:6;margin:0;bottom:9.4rem;left:50%;transform:translateX(-50%);background:#121b2e;padding:.5rem .8rem;border-radius:.45rem;text-align:center}
+#status{grid-column:2;grid-row:1;justify-self:center;margin:0 0 .35rem;background:#121b2e;padding:.5rem .8rem;border-radius:.45rem;text-align:center}
 #door-pin{position:absolute;z-index:3;display:grid;place-items:center;width:3rem;height:3rem;transform:translate(-50%,-100%);background:none;border:0;padding:.25rem;touch-action:manipulation}
+#door-pin::after{content:'';position:absolute;left:50%;bottom:0;width:.4rem;height:.4rem;background:#ffe3a4;transform:translate(-50%,-10%) rotate(45deg);border-radius:0 0 2px 0}
 .wreath{position:relative;width:2.25rem;height:2.25rem;border:.46rem solid #366349;border-radius:49%;background:transparent;box-shadow:inset 0 0 .25rem #172f28,0 0 .38rem #ffc06ca0,0 2px .12rem #242731;animation:wreath-glow 2.9s ease-in-out infinite}
 .wreath::before{position:absolute;content:"";width:.19rem;height:.19rem;left:50%;top:-.33rem;border-radius:50%;background:#ffe8a5;box-shadow:.73rem .44rem #f8a37d,.65rem 1.27rem #ffebad,-.13rem 1.67rem #fff0b9,-.78rem 1.08rem #f99a77,-.79rem .42rem #ffe8a5}
 .wreath-bow{position:absolute;top:-.54rem;left:50%;width:.91rem;height:.34rem;transform:translateX(-50%) rotate(-6deg);background:#b94350;clip-path:polygon(0 0,49% 32%,100% 0,90% 100%,50% 68%,10% 100%);filter:drop-shadow(0 1px 0 #512231)}
 #door-pin:hover .wreath,#door-pin:focus-visible .wreath{filter:brightness(1.25)}
 @keyframes wreath-glow{50%{box-shadow:inset 0 0 .25rem #172f28,0 0 1rem #ffd590dc,0 2px .12rem #242731}}
 @media(prefers-reduced-motion:reduce){.wreath{animation:none}dialog *{animation:none!important;transition:none!important}}
-@media(max-width:760px){#gate,#calendar{bottom:.75rem;width:min(90vw,23rem)}.guide{bottom:auto;top:7rem;font-size:.75rem;padding:.38rem}.guide p{display:none}.building-label{bottom:9rem;right:.75rem}.map-nav>span{font-size:.8rem}}
+@media(max-width:900px),(max-height:500px){
+  #gate,#calendar{grid-column:1;grid-row:3;padding:.48rem .75rem}
+  #status{grid-column:1;grid-row:2;margin:0}
+  #today{min-height:2.75rem}
+  #past summary{padding:.25rem 0}
+  #days{max-height:23dvh;overflow:auto;overscroll-behavior:contain}
+}
 dialog{width:min(94vw,34rem);max-height:94svh;overflow:auto;padding:0;color:#fff4df;background:#151b29;border:1px solid #ad8961;border-radius:1.2rem;box-shadow:0 24px 110px #000d;text-align:center}
 dialog::backdrop{background:#080d18c7;backdrop-filter:blur(7px)}
 .close{position:absolute;z-index:4;right:.65rem;top:.65rem;padding:.24rem .7rem;font-size:1.4rem}

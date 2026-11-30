@@ -139,9 +139,16 @@ export function canvasRenderer() {
       }
       const marker = scene.children.find(object => object.name === 'selection');
       if (marker?.visible) {
-        const position = marker.position.clone().project(camera);
+        const vertices = marker.geometry.attributes.position;
+        const position = new THREE.Vector3();
         context.beginPath();
-        context.ellipse((position.x+1)*width/2,(1-position.y)*height/2,.73*scale,.45*scale,0,0,2*Math.PI);
+        for (let i=0;i<vertices.count;i++) {
+          position.fromBufferAttribute(vertices,i).applyMatrix4(marker.matrixWorld).project(camera);
+          const x = (position.x+1)*width/2;
+          const y = (1-position.y)*height/2;
+          if (i%2) context.lineTo(x,y);
+          else context.moveTo(x,y);
+        }
         context.strokeStyle = '#ffdc9b';
         context.lineWidth = 2;
         context.stroke();

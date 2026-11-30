@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
-import {canvasRenderer} from './town-canvas.js?v=8';
+import {canvasRenderer} from './town-canvas.js?v=21';
 import {places, townWidth, townDepth} from './town-layout.js?v=20';
 import {buildTown} from './town-scene.js?v=20';
 import {reveal,todayDoor} from './app.js?v=17';
@@ -11,6 +11,12 @@ const label = document.getElementById('building-label');
 const title = document.getElementById('building-name');
 makeSnow(document.querySelector('.snow'),232);
 const pin = document.getElementById('door-pin');
+const masthead = document.querySelector('.masthead');
+const guide = document.querySelector('.guide');
+const tools = document.querySelector('.tools');
+const dock = document.querySelector('.map-dock');
+const compact = window.matchMedia('(max-width:900px),(max-height:500px)');
+const controls = [...masthead.children,guide,tools,...dock.children];
 function openToday() {
   const door = todayDoor();
   if (door) reveal(door.day);
@@ -18,6 +24,7 @@ function openToday() {
 pin.addEventListener('click',openToday);
 let selectBuilding = () => {};
 let clearBuilding = () => {};
+let selectedFrom = menu;
 places.map((place,index) => ({...place,index}))
   .filter(({name,type}) => type !== 'rowhouse' && !name.startsWith('Cottage '))
   .sort((a,b) => a.name.localeCompare(b.name))
@@ -28,6 +35,7 @@ menu.addEventListener('change', () => {
     clearBuilding();
     return;
   }
+  selectedFrom = menu;
   showBuilding(Number(menu.value));
   selectBuilding(Number(menu.value));
 });
@@ -35,7 +43,7 @@ document.getElementById('clear').addEventListener('click', () => {
   label.hidden = true;
   menu.value = '';
   clearBuilding();
-  menu.focus();
+  selectedFrom.focus({preventScroll:true});
 });
 
 function showBuilding(index) {
@@ -70,12 +78,15 @@ function startScene() {
   street.position.set(5,7,12);
   scene.add(street);
   const buildings = buildTown(scene);
-  const marker = new THREE.Mesh(
-    new THREE.RingGeometry(.62,.79,32),
-    new THREE.MeshBasicMaterial({color:'#ffdc9b',side:THREE.DoubleSide})
-  );
+  const markerGeometry = new THREE.BufferGeometry().setFromPoints([
+    [-.33,-.5],[-.5,-.5],[-.5,-.5],[-.5,-.33],
+    [.33,-.5],[.5,-.5],[.5,-.5],[.5,-.33],
+    [-.33,.5],[-.5,.5],[-.5,.5],[-.5,.33],
+    [.33,.5],[.5,.5],[.5,.5],[.5,.33]
+  ].map(([x,z]) => new THREE.Vector3(x,0,z)));
+  const marker = new THREE.LineSegments(markerGeometry,
+    new THREE.LineBasicMaterial({color:'#ffdc9b',toneMapped:false}));
   marker.name = 'selection';
-  marker.rotation.x = -Math.PI/2;
   marker.visible = false;
   scene.add(marker);
 
@@ -89,6 +100,7 @@ function startScene() {
   const pointers = new Map();
   let moved = false;
   let pendingRender = 0;
+  let framedBuilding = null;
 
   function render() {
     renderer.render(scene,camera);
@@ -102,6 +114,14 @@ function startScene() {
     });
   }
 
+  function project(x,y,z,rect) {
+    const screen = new THREE.Vector3(x,y,z).project(camera);
+    return {
+      x:rect.left+(screen.x+1)*rect.width/2,
+      y:rect.top+(1-screen.y)*rect.height/2
+    };
+  }
+
   function positionDoorPin() {
     const door = todayDoor();
     const hit = door && buildings[door.index]?.userData;
@@ -109,10 +129,60 @@ function startScene() {
       pin.hidden = true;
       return;
     }
-    const screen = new THREE.Vector3(hit.x,hit.height+.19,hit.z).project(camera);
-    pin.hidden = Math.abs(screen.x) > .97 || screen.y > .84 || screen.y < -.96;
-    pin.style.left = (screen.x+1)*50+'%';
-    pin.style.top = (1-screen.y)*50+'%';
+    const rect = sceneHost.getBoundingClientRect();
+    const point = project(hit.x,hit.height+.15,hit.z,rect);
+    const size = parseFloat(getComputedStyle(pin).width) || 48;
+    const left = point.x-size/2;
+    const right = point.x+size/2;
+    const top = point.y-size;
+    const bottom = point.y;
+    pin.hidden = left<rect.left || right>rect.right || top<rect.top || bottom>rect.bottom ||
+      controls.some(control => {
+        if (control.hidden) return false;
+        const clip = control.getBoundingClientRect();
+        return clip.width && clip.height && left<clip.right && right>clip.left &&
+          top<clip.bottom && bottom>clip.top;
+      });
+    pin.style.left = point.x-rect.left+'px';
+    pin.style.top = point.y-rect.top+'px';
+  }
+
+  function updateCamera() {
+    camera.position.copy(target).add(offset);
+    camera.lookAt(target);
+    camera.updateMatrixWorld();
+    camera.updateProjectionMatrix();
+  }
+
+  function placeCamera() {
+    updateCamera();
+    positionDoorPin();
+    requestRender();
+  }
+
+  function frameBuilding() {
+    const {hit,zoom,isDoor} = framedBuilding;
+    const {x,z,height,index} = hit;
+    const {width,depth,scale} = places[index];
+    const rect = sceneHost.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const boundary = compact.matches ? [masthead,guide,tools] : [masthead];
+    const top = Math.max(...boundary.map(control=>control.getBoundingClientRect().bottom))+8;
+    const bottom = dock.getBoundingClientRect().top-8;
+    const pinRoom = isDoor ? parseFloat(getComputedStyle(pin).width) || 48 : 0;
+    const available = Math.max(24,bottom-top-pinRoom);
+    const fit = available*(camera.top-camera.bottom)/(rect.height*(height+Math.hypot(width,depth)*scale));
+    camera.zoom = Math.max(.68,Math.min(zoom,fit));
+    target.set(x,0,z);
+    updateCamera();
+    const modelCenter = project(x,height/2,z,rect);
+    const projectedGround = groundAt(modelCenter.x,modelCenter.y);
+    const desiredGround = groundAt(rect.left+rect.width/2,
+      Math.min(rect.bottom-12,(top+pinRoom+bottom)/2));
+    if (projectedGround && desiredGround) {
+      target.add(projectedGround.sub(desiredGround)).clamp(lowerLimit,upperLimit);
+    }
+    placeCamera();
   }
 
   let framedDoor = null;
@@ -125,21 +195,13 @@ function startScene() {
     const hit = buildings[door.index]?.userData;
     if (!hit) return;
     framedDoor = door.day;
-    target.set(hit.x,0,hit.z);
-    camera.zoom = Math.max(camera.zoom,1.65);
     label.hidden = true;
+    menu.value = '';
     clearBuilding();
-    placeCamera();
+    framedBuilding = {hit,zoom:1.65,isDoor:true};
+    frameBuilding();
   }
   document.addEventListener('advent-state',frameNewDoor);
-  function placeCamera() {
-    camera.position.copy(target).add(offset);
-    camera.lookAt(target);
-    camera.updateMatrixWorld();
-    camera.updateProjectionMatrix();
-    positionDoorPin();
-    requestRender();
-  }
 
   function resize() {
     const {clientWidth:width,clientHeight:height} = sceneHost;
@@ -151,7 +213,8 @@ function startScene() {
     camera.top = span;
     camera.bottom = -span;
     renderer.setSize(width,height,false);
-    placeCamera();
+    if (framedBuilding) frameBuilding();
+    else placeCamera();
   }
 
   function point(clientX,clientY) {
@@ -165,6 +228,7 @@ function startScene() {
   }
 
   function pan(from,to) {
+    framedBuilding = null;
     const start = groundAt(from.x,from.y);
     const end = groundAt(to.x,to.y);
     if (start && end) {
@@ -174,6 +238,7 @@ function startScene() {
   }
 
   function zoom(scale,x,y) {
+    framedBuilding = null;
     const rect = sceneHost.getBoundingClientRect();
     const atX = x ?? rect.left+rect.width/2;
     const atY = y ?? rect.top+rect.height/2;
@@ -188,6 +253,7 @@ function startScene() {
   }
 
   function reset() {
+    framedBuilding = null;
     target.set(0,0,0);
     camera.zoom = 1;
     placeCamera();
@@ -195,7 +261,13 @@ function startScene() {
 
   function identify(hit) {
     showBuilding(hit.index);
-    marker.position.set(hit.x,hit.height+.24,hit.z);
+    positionDoorPin();
+    const {width,depth,scale,angle,type} = places[hit.index];
+    const padding = type === 'advent' ? .88 : .30;
+    marker.position.set(hit.x,.13,hit.z);
+    marker.rotation.y = angle;
+    marker.scale.set((width+padding)*scale,1,(depth+padding)*scale);
+    marker.updateMatrixWorld();
     marker.visible = true;
     sceneHost.setAttribute('data-selected',hit.name);
     requestRender();
@@ -203,14 +275,15 @@ function startScene() {
 
   selectBuilding = index => {
     const hit = buildings[index].userData;
-    target.set(hit.x,0,hit.z);
-    camera.zoom = Math.max(camera.zoom,3);
     identify(hit);
-    placeCamera();
+    framedBuilding = {hit,zoom:compact.matches ? 2.4 : 3,isDoor:false};
+    frameBuilding();
   };
   clearBuilding = () => {
+    if (!framedBuilding?.isDoor) framedBuilding = null;
     marker.visible = false;
     sceneHost.removeAttribute('data-selected');
+    positionDoorPin();
     requestRender();
   };
 
@@ -249,7 +322,11 @@ function startScene() {
     const hit = ray.intersectObjects(buildings,false)[0];
     if (!hit) return;
     if (hit.object.userData.index === todayDoor()?.index) openToday();
-    else identify(hit.object.userData);
+    else {
+      framedBuilding = null;
+      selectedFrom = sceneHost;
+      identify(hit.object.userData);
+    }
   }
   sceneHost.addEventListener('pointerup',finish);
   sceneHost.addEventListener('pointercancel',finish);
@@ -275,6 +352,11 @@ function startScene() {
   document.getElementById('zoom-out').addEventListener('click',() => zoom(.8));
   document.getElementById('reset').addEventListener('click',reset);
   new ResizeObserver(resize).observe(sceneHost);
+  const controlsObserver = new ResizeObserver(() => {
+    if (framedBuilding) frameBuilding();
+    else positionDoorPin();
+  });
+  for (const control of [masthead,guide,tools,dock]) controlsObserver.observe(control);
 
   resize();
   frameNewDoor();
