@@ -1,5 +1,4 @@
 import {connectMusic} from './music.js?v=10';
-import {makeSnow} from './snowfall.js?v=11';
 
 const el = id => document.getElementById(id);
 const calendar = el('calendar');
@@ -11,8 +10,6 @@ let opened = new Set();
 let activeRequest = false;
 const music = connectMusic(el('sound'));
 try { opened = new Set(JSON.parse(localStorage.getItem('advent-opened') || '[]')); } catch {}
-
-makeSnow(document.querySelector('.snow'),168);
 
 let audio;
 let bus;
@@ -45,7 +42,8 @@ function render() {
   const current = state.today ?? latest;
   el('date').textContent = state.hold ? 'December 14' : latest ? 'December ' + current : 'December 1–24';
   el('today').hidden = !latest || Boolean(state.hold);
-  el('today').textContent = complete ? 'Revisit Christmas Eve' : opened.has(current) ? 'Reopen today’s door' : 'Open today’s door';
+  el('today').textContent = complete ? 'Find the Christmas Eve door' : 'Find today’s door';
+  document.dispatchEvent(new Event('advent-state'));
   el('waiting').textContent = state.hold ? 'Today’s door opens at 4 p.m. Savannah time.' : latest ? '' : 'The first door opens December 1.';
   el('days').replaceChildren(...dates.map(day => {
     const available = day <= latest;
@@ -53,7 +51,7 @@ function render() {
     item.textContent = day;
     item.setAttribute('aria-label', 'December ' + day + (available ? '' : ', locked'));
     if (opened.has(day)) item.classList.add('opened');
-    if (available) item.addEventListener('click', () => reveal(day));
+    if (available) item.addEventListener('click', () => day === current && !state.hold ? el('today').click() : reveal(day));
     return item;
   }));
 
@@ -67,10 +65,14 @@ async function refresh() {
     if (result.ok) {
       const updated = await result.json();
       const changed = !state || state.latest !== updated.latest ||
-        state.complete !== updated.complete || state.today !== updated.today || state.hold !== updated.hold;
+        state.complete !== updated.complete || state.today !== updated.today || state.building !== updated.building || state.hold !== updated.hold;
       state = updated;
       if (changed) render();
-    } else if (result.status !== 401) {
+    } else {
+      state = undefined;
+      document.dispatchEvent(new Event('advent-state'));
+    }
+    if (!result.ok && result.status !== 401) {
       status.textContent = 'The town is still getting ready.';
     }
   } catch {
@@ -99,7 +101,7 @@ el('gate').querySelector('form').addEventListener('submit', async event => {
   }
 });
 
-async function reveal(day) {
+export async function reveal(day) {
   if (activeRequest || dialog.open) return;
   activeRequest = true;
   startSound();
@@ -139,7 +141,10 @@ async function reveal(day) {
     activeRequest = false;
   }
 }
-el('today').addEventListener('click', () => reveal(state.today ?? state.latest));
+export function todayDoor() {
+  if (!state?.latest || state.hold || !Number.isInteger(state.building)) return null;
+  return {day:state.today ?? state.latest,index:state.building-1};
+}
 el('close').addEventListener('click', () => dialog.close());
 el('return-to-town').addEventListener('click', () => dialog.close());
 dialog.addEventListener('close', render);

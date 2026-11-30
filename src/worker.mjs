@@ -68,7 +68,7 @@ export function calendar(assets, clock = () => new Date()) {
       const url = new URL(request.url);
       const now = clock();
       const {ADVENT_PASSPHRASE: passphrase, ADVENT_SESSION_KEY: secret} = env;
-      const asset = assets[url.pathname === '/' ? '/index.html' : url.pathname];
+      const asset = assets[url.pathname === '/' ? '/town.html' : url.pathname];
       if (asset?.type === 'audio/mpeg' && (request.method === 'GET' || request.method === 'HEAD')) {
         return audioResponse(request,asset);
       }
@@ -92,11 +92,16 @@ export function calendar(assets, clock = () => new Date()) {
       if (!cookie || Number(cookie[1]) <= now.getTime() / 1000 ||
         !equal(cookie[2], await sign(secret, 'advent:' + cookie[1]))) return json({}, 401);
       const latest = unlocked(now);
-      if (url.pathname === '/api/state') return json({latest, hold: latest === 13 && now >= new Date('2026-12-14T05:00:00Z'), complete: latest === 24 && now >= new Date('2026-12-25T05:00:00Z')});
+      const entries = JSON.parse(env.ADVENT_REVEALS || '[]');
+      if (url.pathname === '/api/state') {
+        const hold = latest === 13 && now >= new Date('2026-12-14T05:00:00Z');
+        const building = latest && !hold ? entries[latest-1]?.[3] ?? latest : null;
+        return json({latest,hold,building,complete:latest === 24 && now >= new Date('2026-12-25T05:00:00Z')});
+      }
       const match = url.pathname.match(/^\/(api\/door\/|shop\/)([1-9]|1\d|2[0-4])$/);
       if (!match || Number(match[2]) > latest) return response(null, 404);
       const day = Number(match[2]);
-      const entry = JSON.parse(env.ADVENT_REVEALS || '[]')[day-1];
+      const entry = entries[day-1];
       const art = assets['/shop/' + (entry?.[3] ?? day)];
       if (match[1] === 'shop/') return art ? response(art.body,200,{'Content-Type':art.type}) : response(null,404);
       if (!entry) return json({error:'This surprise is still being prepared.'},503);

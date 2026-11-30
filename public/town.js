@@ -2,7 +2,7 @@ import * as THREE from './vendor/three.module.min.js';
 import {canvasRenderer} from './town-canvas.js?v=8';
 import {places, townWidth, townDepth} from './town-layout.js?v=13';
 import {buildTown} from './town-scene.js?v=13';
-import {connectMusic} from './music.js?v=10';
+import {reveal,todayDoor} from './app.js?v=15';
 import {makeSnow} from './snowfall.js?v=11';
 
 const sceneHost = document.getElementById('scene');
@@ -10,7 +10,15 @@ const menu = document.getElementById('places');
 const label = document.getElementById('building-label');
 const title = document.getElementById('building-name');
 makeSnow(document.querySelector('.snow'),232);
-connectMusic(document.getElementById('sound'));
+const pin = document.getElementById('door-pin');
+const shortcut = document.getElementById('today');
+function openToday() {
+  const door = todayDoor();
+  if (door) reveal(door.day);
+}
+pin.addEventListener('click',openToday);
+let findToday = openToday;
+shortcut.addEventListener('click',() => findToday());
 let selectBuilding = () => {};
 let clearBuilding = () => {};
 places.map((place,index) => ({...place,index}))
@@ -97,11 +105,37 @@ function startScene() {
     });
   }
 
+  function positionDoorPin() {
+    const door = todayDoor();
+    const hit = door && buildings[door.index]?.userData;
+    if (!hit) {
+      pin.hidden = true;
+      return;
+    }
+    const screen = new THREE.Vector3(hit.x,hit.height+.37,hit.z).project(camera);
+    pin.hidden = Math.abs(screen.x) > .97 || screen.y > .84 || screen.y < -.96;
+    pin.style.left = (screen.x+1)*50+'%';
+    pin.style.top = (1-screen.y)*50+'%';
+  }
+
+  findToday = () => {
+    const door = todayDoor();
+    const hit = door && buildings[door.index]?.userData;
+    if (!hit) return openToday();
+    target.set(hit.x,0,hit.z);
+    camera.zoom = Math.max(camera.zoom,2.6);
+    label.hidden = true;
+    clearBuilding();
+    placeCamera();
+    pin.focus();
+  };
+  document.addEventListener('advent-state',positionDoorPin);
   function placeCamera() {
     camera.position.copy(target).add(offset);
     camera.lookAt(target);
     camera.updateMatrixWorld();
     camera.updateProjectionMatrix();
+    positionDoorPin();
     requestRender();
   }
 
@@ -211,7 +245,9 @@ function startScene() {
     if (event.type !== 'pointerup' || moved) return;
     ray.setFromCamera(point(event.clientX,event.clientY),camera);
     const hit = ray.intersectObjects(buildings,false)[0];
-    if (hit) identify(hit.object.userData);
+    if (!hit) return;
+    if (hit.object.userData.index === todayDoor()?.index) openToday();
+    else identify(hit.object.userData);
   }
   sceneHost.addEventListener('pointerup',finish);
   sceneHost.addEventListener('pointercancel',finish);

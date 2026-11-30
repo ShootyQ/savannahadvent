@@ -6,16 +6,17 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#101a2a">
 <title>Winter in Savannah · 24 Doors, All Yours</title>
-<link rel="stylesheet" href="./town.css?v=9">
+<link rel="stylesheet" href="./town.css?v=15">
 <link rel="stylesheet" href="./snowfall.css?v=11">
-<script type="module" src="./town.js?v=14"></script>
+<link rel="stylesheet" href="./calendar.css">
+<script type="module" src="./town.js?v=15"></script>
 </head>
 <body>
 <main class="map">
   <div id="scene" class="scene" tabindex="0" aria-label="Isometric town. Arrow keys pan, plus and minus zoom, and Home resets the view."></div>
   <div class="snow" aria-hidden="true"></div>
   <header class="masthead">
-    <div class="map-nav"><a class="back" href="./">Advent calendar</a><button id="sound" type="button" aria-pressed="false">Play music</button></div>
+    <div class="map-nav"><span>24 Doors, All Yours</span><button id="sound" type="button" aria-pressed="false">Play music</button></div>
     <h1>Winter in <em>Savannah</em></h1>
   </header>
   <div class="tools" aria-label="Map view">
@@ -32,6 +33,37 @@
     <div><span>YOU FOUND</span><strong id="building-name"></strong></div>
     <button id="clear" type="button" aria-label="Dismiss building label">×</button>
   </aside>
+  <button type="button" id="door-pin" aria-label="Open today’s door" hidden><span aria-hidden="true">✦</span></button>
+<section id="gate" class="panel" hidden>
+<form><label for="passphrase">The town is yours to open</label><div class="entry"><input id="passphrase" name="passphrase" type="password" required autocomplete="current-password" placeholder="Passphrase"><button>Enter</button></div></form>
+</section>
+  <section id="calendar" aria-label="Advent calendar" hidden>
+    <p id="date" class="eyebrow"></p>
+    <button id="today" type="button" hidden>Find today’s door</button>
+    <p id="waiting" role="status"></p>
+    <details id="past"><summary>December calendar</summary><div id="days"></div></details>
+  </section>
+  <p id="status" role="status"></p>
 </main>
+<dialog id="reveal" aria-labelledby="shop-name">
+<button id="close" class="quiet close" aria-label="Close reveal">×</button>
+<div class="reveal-stage">
+  <div class="reveal-arch">
+    <img id="shop-art" alt="">
+    <div class="threshold-glow" aria-hidden="true"></div>
+    <div class="door-panel left" aria-hidden="true"><span>✦</span></div>
+    <div class="door-panel right" aria-hidden="true"><span>✦</span></div>
+    <span id="door-number" aria-hidden="true"></span>
+  </div>
+</div>
+<div class="gift">
+  <p id="shop-date" class="eyebrow"></p>
+  <h2 id="shop-name"></h2>
+  <p id="gift-title"></p>
+  <p id="gift-copy"></p>
+  <button id="return-to-town" class="quiet" type="button">Back to town</button>
+</div>
+</dialog>
+
 </body>
 </html>
