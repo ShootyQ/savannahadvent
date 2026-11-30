@@ -8,10 +8,10 @@ With Node 22 or newer, run `npm test` and `npm run build`. Start the preview wit
 
 ## Runtime setup
 
-Set `ADVENT_PASSPHRASE`, `ADVENT_SESSION_KEY`, and `ADVENT_REVEALS` as hosting secrets. Use a randomly generated high-entropy session key and passphrase. `ADVENT_REVEALS` is a JSON array of 24 entries in date order. Each entry is an array containing the shop name, gift title, and directions, in that order. Changing a surprise means updating the secret and redeploying. Keep actual surprises, personal files, and credentials out of Git.
+Set `ADVENT_PASSPHRASE`, `ADVENT_SESSION_KEY`, `ADVENT_WELCOME`, and `ADVENT_REVEALS` as hosting secrets. `ADVENT_WELCOME` is a JSON object with a `heading`, a `paragraphs` array, and a `signature`. Use a randomly generated high-entropy session key and passphrase. `ADVENT_REVEALS` is a JSON array of 24 entries in date order. Each entry is an array containing the shop name, gift title, and directions, in that order. An optional fourth item selects the numbered building and its artwork. Changing a surprise means updating the secret and redeploying. Keep actual surprises, personal files, and credentials out of Git.
 
-The build emits a self-contained Worker at `dist/server/index.js`. It serves the public artwork and shell, checks a signed cookie for calendar requests, and gates each storefront asset and reveal by date. See [PREP.md](PREP.md) for the real-world checklist.
+The build emits a self-contained Worker at `dist/server/index.js`. The password screen is available to anyone with the hosted link. The Worker requires a signed cookie for the welcome card, town, music, and reveal routes, and gates each storefront asset and reveal by date. The cookie remembers the same browser for one year. See [PREP.md](PREP.md) for the real-world checklist.
 
 ## GitHub Pages preview
 
-The Pages workflow publishes an interactive demo with all 24 doors reachable and sample copy. It uses the original artwork and audio. The private calendar continues to run on its Worker, which enforces access and opening times server-side.
+The Pages workflow publishes an interactive demo with a generic welcome card and one sample door. It uses the original artwork and audio. The private calendar continues to run on its Worker, which enforces access and opening times server-side.

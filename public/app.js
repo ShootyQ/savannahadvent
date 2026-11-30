@@ -44,7 +44,7 @@ function render() {
   el('today').hidden = !latest || Boolean(state.hold);
   el('today').textContent = complete ? 'Open the Christmas Eve door' : 'Open today’s door';
   document.dispatchEvent(new Event('advent-state'));
-  el('waiting').textContent = state.hold ? 'Today’s door opens at 4 p.m. Savannah time.' : latest ? '' : 'The first door opens December 1.';
+  el('waiting').textContent = state.hold ? 'Today’s door opens at 4 p.m. Savannah time.' : latest ? '' : 'Your first door opens December 1 at midnight, Savannah time.';
   el('days').replaceChildren(...dates.map(day => {
     const available = day <= latest;
     const item = document.createElement(available ? 'button' : 'span');

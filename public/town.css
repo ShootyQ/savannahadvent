@@ -70,3 +70,6 @@ select{width:100%;padding:.4rem .65rem}
   .map-dock > #status{grid-column:2;grid-row:1}
   .map-dock > :is(#gate,#calendar){grid-column:2;grid-row:2}
 }
+
+.read-note{pointer-events:auto;color:#fff3dc;font-size:.88rem;text-underline-offset:.2em}
+.read-note:hover{color:var(--gold)}
