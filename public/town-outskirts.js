@@ -66,7 +66,7 @@ function terrain() {
   return mesh;
 }
 
-export function buildOutskirts({piece,block,lamp,oak,gable,cone,cylinder,sphere}) {
+export function buildOutskirts({piece,block,lamp,oak,gable,cone,cylinder,sphere,house}) {
   piece(terrain(),'#ffffff',0,.006,0,1,1,1,0,true);
 
   const pave = (path,width,color,level) => piece(ribbon(path,width),color,0,level,0,1,1,1);
@@ -179,9 +179,10 @@ export function buildOutskirts({piece,block,lamp,oak,gable,cone,cylinder,sphere}
   const cottages = [[-44,730,.42],[-176,794,-.1],[-293,842,.19],[1331,929,.1],
     [1408,974,-.2],[1512,917,.12],[1592,837,.3],[1661,231,-.15],[1732,245,-.09],
     [1363,-122,.25],[1481,-162,-.11],[1553,-95,.27]];
-  for (const [x,z,yaw] of cottages) {
-    smallBuilding(x,z,1.67,1.37,1.2,yaw,'#8292a6','#a68c80');
-  }
+  cottages.forEach(([px,py,angle],variant) => {
+    const [x,z] = sitePoint(px,py);
+    house({x,z,angle,variant,width:1.67,depth:1.37,quiet:true});
+  });
   lamp(...sitePoint(-119,481));
 
   // Irregular copses and drifts obscure the old rectangular boundary.

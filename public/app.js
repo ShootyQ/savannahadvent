@@ -1,3 +1,6 @@
+import {connectMusic} from './music.js';
+import {makeSnow} from './snowfall.js';
+
 const el = id => document.getElementById(id);
 const calendar = el('calendar');
 const dialog = el('reveal');
@@ -13,28 +16,13 @@ let state;
 let opened = new Set();
 let activeRequest = false;
 let nextDoor;
-let muted = localStorage.getItem('advent-muted') === 'true';
+const music = connectMusic(el('sound'));
 try { opened = new Set(JSON.parse(localStorage.getItem('advent-opened') || '[]')); } catch {}
 
-for (let index = 0; index < 45; index++) {
-  const flake = document.createElement('i');
-  const duration = 8 + Math.random() * 15;
-  const size = 1 + Math.random() * 4;
-  flake.className = 'flake';
-  Object.assign(flake.style, {
-    left: Math.random() * 100 + '%', width: size + 'px', height: size + 'px',
-    opacity: .2 + Math.random() * .65, animationDuration: duration + 's',
-    animationDelay: -Math.random() * duration + 's'
-  });
-  document.querySelector('.snow').append(flake);
-}
+makeSnow(document.querySelector('.snow'),56);
 
 let audio;
 let bus;
-let timer;
-let phrase = 0;
-const chords = [[48,55,64],[45,52,60],[41,48,57],[43,50,62],[48,55,64],[40,47,55],[41,48,60],[43,50,59]];
-const melody = [[72,76,79],[76,72,69],[69,72,77],[74,71,67],[72,76,81],[79,76,71],[72,69,65],[67,71,74]];
 function note(midi, time, duration, loudness, shape = 'sine') {
   const voice = audio.createOscillator();
   const gain = audio.createGain();
@@ -47,40 +35,17 @@ function note(midi, time, duration, loudness, shape = 'sine') {
   voice.start(time);
   voice.stop(time + duration);
 }
-function playPhrase() {
-  const time = audio.currentTime + .05;
-  chords[phrase].forEach((pitch, index) => note(pitch, time + index * .38, 2.3, .026, 'triangle'));
-  melody[phrase].forEach((pitch, index) => note(pitch, time + .46 + index * .73, 1.35, .065));
-  phrase = (phrase + 1) % chords.length;
-}
-function updateSound() {
-  const playing = Boolean(audio && !muted);
-  el('sound').textContent = playing ? 'Mute music' : 'Play music';
-  el('sound').setAttribute('aria-pressed', String(playing));
-  if (bus) bus.gain.setTargetAtTime(playing ? .48 : 0, audio.currentTime, .12);
-  if (playing && !timer) {
-    playPhrase();
-    timer = setInterval(playPhrase, 3000);
-  } else if (!playing && timer) {
-    clearInterval(timer);
-    timer = undefined;
-  }
-}
 function startSound() {
-  if (!muted && !audio && window.AudioContext) {
+  music.start();
+  if (music.isMuted()) return;
+  if (!audio && window.AudioContext) {
     audio = new AudioContext();
     bus = audio.createGain();
+    bus.gain.value = .48;
     bus.connect(audio.destination);
   }
-  if (!muted) audio?.resume().catch(() => {});
-  updateSound();
+  audio?.resume().catch(() => {});
 }
-el('sound').addEventListener('click', () => {
-  muted = Boolean(audio && !muted);
-  localStorage.setItem('advent-muted', String(muted));
-  startSound();
-});
-updateSound();
 
 function render() {
   const {latest, complete} = state;
@@ -179,7 +144,7 @@ async function reveal(day) {
     dialog.showModal();
     requestAnimationFrame(() => requestAnimationFrame(() => {
       dialog.classList.add('open');
-      if (audio && !muted) {
+      if (audio && !music.isMuted()) {
         note(84, audio.currentTime + .02, .8, .11);
         note(91, audio.currentTime + .14, .75, .05);
         note(43, audio.currentTime + .38, .19, .025, 'triangle');

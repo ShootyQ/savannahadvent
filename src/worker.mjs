@@ -39,6 +39,28 @@ function equal(a, b) {
   return difference === 0;
 }
 
+function audioResponse(request,asset) {
+  const headers = {'Content-Type':asset.type,'Accept-Ranges':'bytes'};
+  const size = asset.body.length;
+  const requested = request.method === 'GET' && request.headers.get('Range');
+  if (!requested) {
+    return response(request.method === 'HEAD' ? null : asset.body,200,
+      {...headers,'Content-Length':String(size)});
+  }
+  const match = /^bytes=(\d*)-(\d*)$/.exec(requested);
+  if (!match || (!match[1] && !match[2])) {
+    return response(null,416,{...headers,'Content-Range':'bytes */'+size});
+  }
+  const start = match[1] ? Number(match[1]) : Math.max(0,size-Number(match[2]));
+  const end = match[1] && match[2] ? Math.min(size-1,Number(match[2])) : size-1;
+  if (start >= size || end < start) {
+    return response(null,416,{...headers,'Content-Range':'bytes */'+size});
+  }
+  return response(asset.body.subarray(start,end+1),206,{
+    ...headers,'Content-Range':'bytes '+start+'-'+end+'/'+size,'Content-Length':String(end-start+1)
+  });
+}
+
 export function calendar(assets, clock = () => new Date()) {
   return {
     async fetch(request, env = {}) {
@@ -46,6 +68,9 @@ export function calendar(assets, clock = () => new Date()) {
       const now = clock();
       const {ADVENT_PASSPHRASE: passphrase, ADVENT_SESSION_KEY: secret} = env;
       const asset = assets[url.pathname === '/' ? '/index.html' : url.pathname];
+      if (asset?.type === 'audio/mpeg' && (request.method === 'GET' || request.method === 'HEAD')) {
+        return audioResponse(request,asset);
+      }
       if (request.method === 'GET' && asset && !url.pathname.startsWith('/shop/')) {
         return response(asset.body, 200, {'Content-Type': asset.type});
       }

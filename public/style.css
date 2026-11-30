@@ -13,8 +13,6 @@ button{color:#202022;background:var(--gold);border:1px solid transparent;border-
 .town-art img{width:100%;height:100%;object-fit:cover;object-position:var(--focus,50%) center;transition:object-position .65s}
 .shade{z-index:-2;background:linear-gradient(180deg,#0c1524ea 0%,#0c15246b 28%,transparent 52%,#0c1524ce 83%,#0c1524 100%)}
 .snow{z-index:1;overflow:hidden}
-.flake{position:absolute;top:-12px;background:#fff9ed;border-radius:50%;animation:fall linear infinite}
-@keyframes fall{to{transform:translate(65px,105svh)}}
 header{text-align:center;padding:clamp(1.4rem,4vh,3rem) 1rem 0;text-shadow:0 2px 30px #000}
 .ornament,.eyebrow{color:var(--gold)}
 .eyebrow{font:600 .74rem system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase}

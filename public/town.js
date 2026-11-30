@@ -1,13 +1,16 @@
 import * as THREE from './vendor/three.module.min.js';
 import {canvasRenderer} from './town-canvas.js?v=8';
 import {adventStops, places, townWidth, townDepth} from './town-layout.js?v=7';
-import {addSnow, buildTown} from './town-scene.js?v=8';
+import {buildTown} from './town-scene.js?v=9';
+import {connectMusic} from './music.js';
+import {makeSnow} from './snowfall.js';
 
 const sceneHost = document.getElementById('scene');
 const menu = document.getElementById('places');
 const label = document.getElementById('building-label');
 const title = document.getElementById('building-name');
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+makeSnow(document.querySelector('.snow'),72);
+connectMusic(document.getElementById('sound'));
 let selectBuilding = () => {};
 let clearBuilding = () => {};
 const groups = ['Advent stops','Around town'].map(label => {
@@ -47,7 +50,6 @@ function showBuilding(index) {
 
 function startScene() {
   let renderer;
-  let software = false;
   try {
     renderer = new THREE.WebGLRenderer({antialias:true,alpha:false});
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
@@ -56,9 +58,7 @@ function startScene() {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.25;
   } catch {
-    software = true;
     renderer = canvasRenderer();
-    sceneHost.classList.add('software');
   }
   sceneHost.append(renderer.domElement);
   sceneHost.classList.add('ready');
@@ -73,7 +73,6 @@ function startScene() {
   street.position.set(5,7,12);
   scene.add(street);
   const buildings = buildTown(scene);
-  const snowfall = addSnow(scene);
   const marker = new THREE.Mesh(
     new THREE.RingGeometry(.62,.79,32),
     new THREE.MeshBasicMaterial({color:'#ffdc9b',side:THREE.DoubleSide})
@@ -92,8 +91,6 @@ function startScene() {
   const ground = new THREE.Plane(new THREE.Vector3(0,1,0),0);
   const pointers = new Map();
   let moved = false;
-  let previousTime;
-  let frame = 0;
   let pendingRender = 0;
 
   function render() {
@@ -113,7 +110,7 @@ function startScene() {
     camera.lookAt(target);
     camera.updateMatrixWorld();
     camera.updateProjectionMatrix();
-    if (software || reducedMotion.matches) requestRender();
+    requestRender();
   }
 
   function resize() {
@@ -173,7 +170,7 @@ function startScene() {
     marker.position.set(hit.x,hit.height+.24,hit.z);
     marker.visible = true;
     sceneHost.setAttribute('data-selected',hit.name);
-    if (software || reducedMotion.matches) requestRender();
+    requestRender();
   }
 
   selectBuilding = index => {
@@ -186,7 +183,7 @@ function startScene() {
   clearBuilding = () => {
     marker.visible = false;
     sceneHost.removeAttribute('data-selected');
-    if (software || reducedMotion.matches) requestRender();
+    requestRender();
   };
 
   sceneHost.addEventListener('pointerdown', event => {
@@ -249,24 +246,8 @@ function startScene() {
   document.getElementById('reset').addEventListener('click',reset);
   new ResizeObserver(resize).observe(sceneHost);
 
-  function animate(time) {
-    snowfall(Math.min((time-(previousTime ?? time))/1000,.05));
-    previousTime = time;
-    render();
-    frame = requestAnimationFrame(animate);
-  }
-
-  function updateAnimation() {
-    cancelAnimationFrame(frame);
-    previousTime = undefined;
-    if (!software && !reducedMotion.matches && !document.hidden) frame = requestAnimationFrame(animate);
-    else render();
-  }
-
-  reducedMotion.addEventListener('change',updateAnimation);
-  document.addEventListener('visibilitychange',updateAnimation);
   resize();
-  updateAnimation();
+
 }
 
 try {

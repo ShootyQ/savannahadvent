@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
-import {adventStops, places, sitePoint, townWidth, townDepth} from './town-layout.js?v=7';
-import {buildOutskirts} from './town-outskirts.js?v=8';
+import {adventStops, places, sitePoint} from './town-layout.js?v=7';
+import {buildOutskirts} from './town-outskirts.js?v=9';
+import {createHouseBuilder} from './town-houses.js';
 import {buildStreets} from './town-streets.js?v=8';
 
 export function buildTown(scene) {
@@ -86,7 +87,8 @@ export function buildTown(scene) {
       piece(treeCanopy,'#ccd9df',x+dx*scale,(dy+.24)*scale,z+dz*scale,.82*m*scale,.5*m*scale,.79*m*scale);
     }
   }
-  buildOutskirts({piece,block,lamp,oak,gable,cone,cylinder,sphere:treeCanopy});
+  const house = createHouseBuilder({piece,block,gable,sphere:treeCanopy,cone});
+  buildOutskirts({piece,block,lamp,oak,gable,cone,cylinder,sphere:treeCanopy,house});
   const treePlots = [
     [492,373],[535,357],[564,320],[603,344],[647,341],[750,330],[807,343],[862,361],
     [924,364],[957,377],[932,404],[960,473],[905,478],[874,455],[862,492],[761,495],
@@ -275,13 +277,23 @@ export function buildTown(scene) {
     pick(index,height+roof+.3);
   }
 
+  let houseVariant = 0;
   function neighborhoodBuilding(index) {
     const {x,z,width,depth,angle,type,color} = places[index];
     const rowhouse = type === 'rowhouse';
+    if (rowhouse || type === 'home') {
+      if (rowhouse) {
+        const front = depth/2;
+        const offset = front+.56;
+        block('#b4c2b8',x-Math.sin(angle)*offset,.064,z-Math.cos(angle)*offset,width*.85,.07,.98,angle);
+      }
+      pick(index,house({x,z,width,depth,angle,variant:houseVariant++}));
+      return;
+    }
     const civic = type === 'church' || type === 'library';
-    const height = civic ? 2.5 : rowhouse ? 1.83+(index%3)*.12 : 1.21+(index%4)*.18;
+    const height = civic ? 2.5 : 1.21+(index%4)*.18;
     const roof = civic ? .98 : .48+(index%4)*.1;
-    const lip = rowhouse ? .05 : .19;
+    const lip = .19;
     const cosine = Math.cos(angle);
     const sine = Math.sin(angle);
     function detail(material,u,y,v,w,h,d,lit=false) {
@@ -289,14 +301,14 @@ export function buildTown(scene) {
     }
     detail('#c6c4c4',0,.075,0,width+.17,.1,depth+.19);
     detail(color,0,height/2+.12,0,width,height,depth);
-    if (rowhouse || type === 'shop') {
+    if (type === 'shop') {
       detail('#cac1b6',0,height+.15,0,width+lip,.13,depth+.09);
       detail(snow,0,height+.24,0,width+lip,.09,depth+.095);
     } else {
       piece(gable,'#575463',x,height+.12,z,width+lip,roof,depth+.16,angle);
       piece(gable,snow,x,height+.22,z,width+lip+.035,roof*.95,depth+.18,angle);
     }
-    const upperWindow = rowhouse || civic;
+    const upperWindow = civic;
     const front = depth/2;
     detail('#57434b',0,.46,front+.034,.34,.68,.061);
     detail('#a69a91',0,.148,front+.155,.43,.1,.26);
@@ -318,10 +330,6 @@ export function buildTown(scene) {
         detail('#c4ac96',0,1.28,front+.42,1.3,.11,.65);
         for (const side of [-1,1]) detail('#d2c1ac',side*.53,.82,front+.6,.14,.93,.14);
       }
-      if (rowhouse) {
-        detail('#b4c2b8',0,.064,-front-.56,width*.85,.07,.98);
-        detail('#a3a790',0,.16,-front-1.02,width*.88,.22,.065);
-      }
       pick(index,height+roof+.22);
     }
   }
@@ -336,27 +344,4 @@ export function buildTown(scene) {
     scene.add(mesh);
   }
   return pickers;
-}
-
-export function addSnow(scene) {
-  const points = new Float32Array(3000);
-  for (let i = 0; i < points.length; i += 3) {
-    points[i] = Math.random()*(townWidth+42)-(townWidth+42)/2;
-    points[i+1] = Math.random()*17;
-    points[i+2] = Math.random()*(townDepth+35)-(townDepth+35)/2;
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.BufferAttribute(points,3));
-  const snow = new THREE.Points(geometry,new THREE.PointsMaterial({color:'#f1f5ff',size:.085,opacity:.72,transparent:true,depthWrite:false}));
-  scene.add(snow);
-  const snowEdge = (townWidth+42)/2;
-  return delta => {
-    for (let i = 0; i < points.length; i += 3) {
-      points[i] += delta*.34;
-      if (points[i] > snowEdge) points[i] = -snowEdge;
-      points[i+1] -= delta*(.58 + (i%11)*.08);
-      if (points[i+1] < .03) points[i+1] = 17;
-    }
-    geometry.attributes.position.needsUpdate = true;
-  };
 }

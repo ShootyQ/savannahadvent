@@ -1,0 +1,4 @@
+.snow{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.snowflake{position:absolute;top:-12px;width:var(--size);height:var(--size);opacity:var(--opacity);filter:blur(var(--blur));background:#f8fbff;border-radius:50%;animation:soft-flurry linear infinite}
+@keyframes soft-flurry{to{transform:translate(var(--drift),calc(100svh + 20px))}}
+@media(prefers-reduced-motion:reduce){.snow{display:none}.snowflake{animation:none}}

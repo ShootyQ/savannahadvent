@@ -24,6 +24,5 @@ select{width:100%;padding:.4rem .65rem}
 .building-label span{display:block;color:var(--gold);font:600 .68rem system-ui,sans-serif;letter-spacing:.2em;margin-bottom:.25rem}
 .building-label strong{font-size:clamp(1.2rem,4vw,1.9rem);font-weight:400}
 @media(max-width:600px){h1{max-width:75%}.guide{max-width:calc(100% - 1.5rem)}.building-label{bottom:8.7rem;right:.75rem}.tools{gap:.25rem}}
-.scene.software::after{content:"";pointer-events:none;position:absolute;inset:0;background-image:radial-gradient(circle,#fff9e9 0 1px,transparent 1.5px),radial-gradient(circle,#e6efffa1 0 1px,transparent 1.5px);background-size:97px 113px,173px 163px;animation:map-snow 12s linear infinite;opacity:.65}
-@keyframes map-snow{to{background-position:97px 226px,173px 326px}}
-@media(prefers-reduced-motion:reduce){.scene.software::after{display:none}}
+.map-nav{display:flex;align-items:center;gap:.8rem;width:fit-content;pointer-events:auto}
+#sound{padding:.37rem .66rem;font:600 .78rem system-ui,sans-serif}
