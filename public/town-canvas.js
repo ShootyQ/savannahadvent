@@ -18,11 +18,13 @@ export function canvasRenderer() {
     const normal = new THREE.Vector3();
     const light = new THREE.Vector3(-.35,.7,.55).normalize();
     const color = new THREE.Color();
+    const vertex = new THREE.Color();
     const polygons = [];
     scene.traverse(mesh => {
       if (!mesh.isInstancedMesh) return;
       const position = mesh.geometry.attributes.position;
       const indices = mesh.geometry.index;
+      const colors = mesh.geometry.attributes.color;
       const count = indices?.count ?? position.count;
       for (let instance = 0; instance < mesh.count; instance++) {
         mesh.getMatrixAt(instance,transform);
@@ -33,13 +35,23 @@ export function canvasRenderer() {
           point.fromBufferAttribute(position,index).applyMatrix4(transform).clone()
         );
         for (let index = 0; index < count; index += 3) {
-          const p = points[indices ? indices.getX(index) : index];
-          const q = points[indices ? indices.getX(index+1) : index+1];
-          const r = points[indices ? indices.getX(index+2) : index+2];
+          const i = indices ? indices.getX(index) : index;
+          const j = indices ? indices.getX(index+1) : index+1;
+          const k = indices ? indices.getX(index+2) : index+2;
+          const p = points[i], q = points[j], r = points[k];
           normal.crossVectors(a.subVectors(q,p),b.subVectors(r,p)).normalize();
           if (normal.z < .0001) continue;
           const brightness = mesh.material.isMeshBasicMaterial ? 1.12 : .55 + .47*Math.max(0,normal.dot(light));
-          const fill = '#' + color.copy(mesh.material.color).multiplyScalar(brightness).getHexString();
+          color.copy(mesh.material.color);
+          if (colors) {
+            vertex.setRGB(
+              (colors.getX(i)+colors.getX(j)+colors.getX(k))/3,
+              (colors.getY(i)+colors.getY(j)+colors.getY(k))/3,
+              (colors.getZ(i)+colors.getZ(j)+colors.getZ(k))/3
+            );
+            color.multiply(vertex);
+          } else color.multiplyScalar(brightness);
+          const fill = '#' + color.getHexString();
           polygons.push({p,q,r,fill,groundLayer,z:(p.z+q.z+r.z)/3});
         }
       }

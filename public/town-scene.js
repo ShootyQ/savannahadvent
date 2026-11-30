@@ -1,6 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import {adventStops, places, sitePoint, townWidth, townDepth} from './town-layout.js?v=4';
-import {buildStreets} from './town-streets.js?v=4';
+import {buildOutskirts} from './town-outskirts.js';
+import {buildStreets} from './town-streets.js?v=5';
 
 export function buildTown(scene) {
   const box = new THREE.BoxGeometry();
@@ -70,9 +71,6 @@ export function buildTown(scene) {
     }
   }
 
-  block('#303a52',0,-1.15,0,townWidth,1.8,townDepth);
-  block('#b6c9da',0,-.22,0,townWidth+.2,.27,townDepth+.2);
-  block(snow,0,-.08,0,townWidth,.2,townDepth);
   buildStreets(piece,block,lamp);
 
   const [treeX,treeZ] = sitePoint(732,397);
@@ -88,6 +86,7 @@ export function buildTown(scene) {
       piece(treeCanopy,'#ccd9df',x+dx*scale,(dy+.24)*scale,z+dz*scale,.82*m*scale,.5*m*scale,.79*m*scale);
     }
   }
+  buildOutskirts({piece,block,lamp,oak,gable,cone,cylinder,sphere:treeCanopy});
   const treePlots = [
     [492,373],[535,357],[564,320],[603,344],[647,341],[750,330],[807,343],[862,361],
     [924,364],[957,377],[932,404],[960,473],[905,478],[874,455],[862,492],[761,495],
@@ -329,7 +328,9 @@ export function buildTown(scene) {
 
   places.forEach((_,index) => index < adventStops ? building(index) : neighborhoodBuilding(index));
   for (const {geometry,color,luminous,matrices} of bundles.values()) {
-    const material = luminous ? new THREE.MeshBasicMaterial({color}) : new THREE.MeshStandardMaterial({color,roughness:.89});
+    const vertexColors = geometry.hasAttribute('color');
+    const material = luminous ? new THREE.MeshBasicMaterial({color,vertexColors,toneMapped:!vertexColors}) :
+      new THREE.MeshStandardMaterial({color,vertexColors,roughness:.89});
     const mesh = new THREE.InstancedMesh(geometry,material,matrices.length);
     matrices.forEach((matrix,i) => mesh.setMatrixAt(i,matrix));
     scene.add(mesh);
@@ -338,17 +339,17 @@ export function buildTown(scene) {
 }
 
 export function addSnow(scene) {
-  const points = new Float32Array(2250);
+  const points = new Float32Array(3000);
   for (let i = 0; i < points.length; i += 3) {
-    points[i] = Math.random()*(townWidth+16)-(townWidth+16)/2;
+    points[i] = Math.random()*(townWidth+42)-(townWidth+42)/2;
     points[i+1] = Math.random()*17;
-    points[i+2] = Math.random()*(townDepth+14)-(townDepth+14)/2;
+    points[i+2] = Math.random()*(townDepth+35)-(townDepth+35)/2;
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.BufferAttribute(points,3));
   const snow = new THREE.Points(geometry,new THREE.PointsMaterial({color:'#f1f5ff',size:.085,opacity:.72,transparent:true,depthWrite:false}));
   scene.add(snow);
-  const snowEdge = (townWidth+16)/2;
+  const snowEdge = (townWidth+42)/2;
   return delta => {
     for (let i = 0; i < points.length; i += 3) {
       points[i] += delta*.34;

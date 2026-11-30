@@ -26,8 +26,8 @@ const streets = [
   {points:[[1416,111],[1451,56],[1478,9]],width:.66}
 ];
 
-const tracks = [[8,445],[137,445],[237,445],[278,470],[307,552],[357,599],[429,618],
-  [636,621],[924,622],[1084,615],[1170,573],[1244,543],[1341,523],[1423,501],[1527,497]];
+const tracks = [[-500,758],[-366,677],[-248,562],[-156,493],[-70,453],[8,445],[137,445],[237,445],[278,470],[307,552],[357,599],[429,618],
+  [636,621],[924,622],[1084,615],[1170,573],[1244,543],[1341,523],[1423,501],[1527,497],[1646,511],[1755,565],[1842,642],[1950,725]];
 
 const parkPaths = [
   [[453,389],[507,420],[582,427],[666,411],[732,397],[829,403],[914,435],[990,411]],
@@ -37,13 +37,13 @@ const parkPaths = [
   [[954,515],[957,479],[914,435],[829,403]]
 ];
 
-function curve(points, closed = false) {
+export function curve(points, closed = false) {
   return new THREE.CatmullRomCurve3(points.map(([px,py]) => {
     const [x,z] = sitePoint(px,py);
     return new THREE.Vector3(x,0,z);
   }),closed,'catmullrom',.38);
 }
-function ribbon(path,width,offset=0) {
+export function ribbon(path,width,offset=0) {
   const count = Math.ceil(path.getLength()*4);
   const vertices = [];
   const indices = [];
