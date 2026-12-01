@@ -1,4 +1,4 @@
-import {connectMusic} from './music.js?v=10';
+import {connectMusic} from './music.js?v=24';
 
 const el = id => document.getElementById(id);
 const calendar = el('calendar');

@@ -45,6 +45,11 @@ test('password gate protects the card, town, music and every door', async () => 
     '/unlock.html':{type:'text/html',body:'Password <!-- unlock-message -->'},
     '/welcome.html':{type:'text/html',body:'<!-- welcome-letter -->'},
     '/welcome.css':{type:'text/css',body:'body {}'},
+    '/welcome.js':{type:'text/javascript',body:'// arrival'},
+    '/snowfall.js':{type:'text/javascript',body:'// snow'},
+    '/snowfall.css':{type:'text/css',body:'.snow {}'},
+    '/music.js':{type:'text/javascript',body:'// music'},
+    '/music/lit-shop-windows.mp3':{type:'audio/mpeg',body:new Uint8Array([1,2,3])},
     '/town.html':{type:'text/html',body:'town'},
     '/art/town.webp':{type:'image/webp',body:'town art'},
     '/music/track.mp3':{type:'audio/mpeg',body:new Uint8Array([1,2,3])},
@@ -72,7 +77,15 @@ test('password gate protects the card, town, music and every door', async () => 
   const unlock = await fetch('/unlock');
   assert.equal(unlock.status,200);
   assert.equal(unlock.headers.get('Referrer-Policy'),'same-origin');
-  assert.equal((await fetch('/welcome.css')).status,200);
+  for (const path of ['/welcome.css','/welcome.js','/snowfall.css','/snowfall.js','/music.js']) {
+    assert.equal((await fetch(path)).status,200);
+  }
+  const music = '/music/lit-shop-windows.mp3';
+  const intro = await fetch(music,{headers:{Range:'bytes=1-2'}});
+  assert.equal(intro.status,206);
+  assert.equal(intro.headers.get('Content-Range'),'bytes 1-2/3');
+  assert.deepEqual(new Uint8Array(await intro.arrayBuffer()),new Uint8Array([2,3]));
+  assert.equal((await fetch(music,{method:'HEAD'})).headers.get('Content-Length'),'3');
   for (const path of ['/api/state','/api/door/1','/shop/1']) {
     assert.equal((await fetch(path)).status,401);
   }

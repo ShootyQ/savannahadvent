@@ -3,6 +3,10 @@ const decoder = new Intl.DateTimeFormat('en-CA', {
 });
 const encoder = new TextEncoder();
 const YEAR = 2026;
+const arrivalAssets = new Set([
+  '/welcome.css', '/welcome.js', '/snowfall.css', '/snowfall.js',
+  '/music.js', '/music/lit-shop-windows.mp3'
+]);
 const SESSION_SECONDS = 365 * 86400;
 const COOKIE_ATTRIBUTES = '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=' + SESSION_SECONDS;
 
@@ -139,10 +143,11 @@ export function calendar(assets, clock = () => new Date()) {
         if (await hasSession(request,secret,now)) return redirect('/');
         return html(method === 'HEAD' ? null : assets['/unlock.html'].body);
       }
-      if (path === '/welcome.css' && (method === 'GET' || method === 'HEAD')) {
-        const css = assets[path];
-        return response(method === 'HEAD' ? null : css.body,200,{'Content-Type':css.type});
-      }
+      const asset = assets[path];
+      const read = method === 'GET' || method === 'HEAD';
+      const serveAsset = () => asset.type === 'audio/mpeg' ? audioResponse(request,asset) :
+        response(method === 'HEAD' ? null : asset.body,200,{'Content-Type':asset.type});
+      if (read && asset && arrivalAssets.has(path)) return serveAsset();
 
       if (!await hasSession(request,secret,now)) {
         if (path.startsWith('/api/') || path.startsWith('/shop/')) {
@@ -164,11 +169,7 @@ export function calendar(assets, clock = () => new Date()) {
         if (path === '/welcome' || path === '/welcome.html') {
           return method === 'HEAD' ? html(null) : renderWelcome(assets['/welcome.html'].body,env.ADVENT_WELCOME);
         }
-        const asset = assets[path];
-        if (asset && !path.startsWith('/shop/')) {
-          if (asset.type === 'audio/mpeg') return audioResponse(request,asset);
-          return response(method === 'HEAD' ? null : asset.body,200,{'Content-Type':asset.type});
-        }
+        if (asset && !path.startsWith('/shop/')) return serveAsset();
       }
       if (method !== 'GET') return response(null,405);
 

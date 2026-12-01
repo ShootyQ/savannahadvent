@@ -1,3 +1,5 @@
+const positionKey = 'advent-music-position';
+
 const track = new URL('./music/lit-shop-windows.mp3',import.meta.url);
 
 export function connectMusic(button) {
@@ -5,7 +7,26 @@ export function connectMusic(button) {
   player.preload = 'none';
   player.loop = true;
   player.src = track.href;
-  let muted = localStorage.getItem('advent-muted') === 'true';
+  let muted = false;
+  restore();
+
+  function restore() {
+    try {
+      muted = localStorage.getItem('advent-muted') === 'true';
+      const position = Number(sessionStorage.getItem(positionKey));
+      if (Number.isFinite(position) && position >= 0) player.currentTime = position;
+    } catch {}
+  }
+
+  window.addEventListener('pagehide',() => {
+    try { sessionStorage.setItem(positionKey,String(player.currentTime)); } catch {}
+  });
+  window.addEventListener('pageshow',event => {
+    if (!event.persisted) return;
+    restore();
+    if (muted) player.pause();
+    else start();
+  });
 
   function show(playing) {
     button.textContent = playing ? 'Pause music' : 'Play music';
@@ -14,7 +35,7 @@ export function connectMusic(button) {
   }
 
   function clearRetry() {
-    document.removeEventListener('pointerup',retry,true);
+    document.removeEventListener('click',retry,true);
     document.removeEventListener('keydown',retry,true);
   }
 
@@ -29,7 +50,7 @@ export function connectMusic(button) {
     player.play().then(clearRetry).catch(error => {
       show(false);
       if (!muted && error.name === 'NotAllowedError') {
-        document.addEventListener('pointerup',retry,true);
+        document.addEventListener('click',retry,true);
         document.addEventListener('keydown',retry,true);
       }
     });
@@ -43,7 +64,7 @@ export function connectMusic(button) {
   });
   button.addEventListener('click',() => {
     muted = !player.paused;
-    localStorage.setItem('advent-muted',String(muted));
+    try { localStorage.setItem('advent-muted',String(muted)); } catch {}
     if (muted) {
       clearRetry();
       player.pause();

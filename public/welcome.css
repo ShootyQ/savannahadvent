@@ -11,7 +11,7 @@ body {
   min-height: 100svh;
   display: grid;
   place-items: center;
-  padding: clamp(1rem, 4vw, 3rem);
+  padding: max(4rem, env(safe-area-inset-top)) clamp(1rem, 4vw, 3rem) clamp(1rem, 4vw, 3rem);
   isolation: isolate;
 }
 .locked {
@@ -27,7 +27,21 @@ body {
   background: linear-gradient(145deg, #121d28a6, #121d2840 42%, #0c1722c9),
     url("./art/town.webp") center 52% / cover;
 }
-.welcome .snow { z-index: -1; }
+body .snow { position: fixed; z-index: -1; }
+.arrival-music {
+  position: fixed;
+  z-index: 1;
+  top: max(.75rem, env(safe-area-inset-top));
+  right: max(.75rem, env(safe-area-inset-right));
+  min-height: 2.75rem;
+  padding: .45rem .8rem;
+  border-color: #bca478;
+  background: #151e28f2;
+  color: #fff3dc;
+  font: 600 .82rem system-ui, sans-serif;
+}
+.arrival-music:hover { background: #2a3948; }
+.arrival-music:focus-visible { outline-color: #fff3dc; }
 .stationery {
   width: min(100%, 35rem);
   position: relative;

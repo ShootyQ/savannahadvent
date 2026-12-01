@@ -2,7 +2,7 @@ import * as THREE from './vendor/three.module.min.js';
 import {canvasRenderer} from './town-canvas.js?v=21';
 import {places, townWidth, townDepth} from './town-layout.js?v=20';
 import {buildTown} from './town-scene.js?v=20';
-import {reveal,todayDoor} from './app.js?v=23';
+import {reveal,todayDoor} from './app.js?v=24';
 import {makeSnow} from './snowfall.js?v=11';
 
 const sceneHost = document.getElementById('scene');
