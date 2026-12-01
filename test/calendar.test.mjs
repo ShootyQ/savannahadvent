@@ -69,7 +69,9 @@ test('password gate protects the card, town, music and every door', async () => 
       assert.equal(denied.headers.get('Location'),'/unlock');
     }
   }
-  assert.equal((await fetch('/unlock')).status,200);
+  const unlock = await fetch('/unlock');
+  assert.equal(unlock.status,200);
+  assert.equal(unlock.headers.get('Referrer-Policy'),'same-origin');
   assert.equal((await fetch('/welcome.css')).status,200);
   for (const path of ['/api/state','/api/door/1','/shop/1']) {
     assert.equal((await fetch(path)).status,401);
@@ -80,7 +82,9 @@ test('password gate protects the card, town, music and every door', async () => 
   assert.equal(wrong.headers.get('Set-Cookie'),null);
   assert.equal((await login('test-passphrase',{Origin:'https://another.example'})).status,403);
 
-  const loginResult = await login('test-passphrase');
+  assert.equal((await login('test-passphrase',{Origin:'null'})).status,403);
+  const formHeaders = {Origin:'https://advent.example'};
+  const loginResult = await login('test-passphrase',formHeaders);
   assert.equal(loginResult.status,303);
   const cookie = loginResult.headers.get('Set-Cookie').split(';')[0];
   const headers = {Cookie:cookie};
@@ -88,7 +92,8 @@ test('password gate protects the card, town, music and every door', async () => 
   const note = await fetch('/welcome',{headers});
   assert.match(await note.text(),/Dear &lt;friend&gt;.*One &amp; two/);
   assert.equal(note.headers.get('Cache-Control'),'private, no-store');
-  const entered = await fetch('/enter-town',{method:'POST',headers});
+  assert.equal(note.headers.get('Referrer-Policy'),'same-origin');
+  const entered = await fetch('/enter-town',{method:'POST',headers:{...headers,...formHeaders}});
   assert.equal(entered.status,303);
   assert.equal(entered.headers.get('Location'),'/town.html');
   const visited = entered.headers.get('Set-Cookie').split(';')[0];

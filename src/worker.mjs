@@ -64,7 +64,12 @@ function audioResponse(request,asset) {
 }
 
 function html(body,status=200) {
-  return response(body,status,{'Content-Type':'text/html; charset=utf-8'});
+  // Native POST forms need a same-origin Origin header. A no-referrer document
+  // policy can turn it into "null", which the cross-origin check rejects.
+  return response(body,status,{
+    'Content-Type':'text/html; charset=utf-8',
+    'Referrer-Policy':'same-origin'
+  });
 }
 
 function redirect(location,status=302,cookie) {
