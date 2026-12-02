@@ -5,7 +5,8 @@
 .entry button,#today{padding:.55rem .95rem;color:#281e22;background:#f1cd92;border-color:#f1cd92;font-weight:600}
 .eyebrow{font:600 .73rem system-ui,sans-serif;letter-spacing:.19em;text-transform:uppercase;color:#edc98f;margin:.1rem 0 .45rem}
 #waiting{margin:.35rem 0;font-size:.95rem}
-#waiting:empty,#status:empty{display:none}
+#teaser{margin:.65rem auto .45rem;max-width:19rem;color:#f9e2bc;font-size:.95rem;font-style:italic;line-height:1.35}
+#waiting:empty,#status:empty,#teaser:empty{display:none}
 #past{margin:.4rem 0 0}
 #past summary{cursor:pointer;font: .84rem system-ui,sans-serif}
 #days{display:grid;grid-template-columns:repeat(8,1fr);gap:.27rem;margin-top:.55rem}

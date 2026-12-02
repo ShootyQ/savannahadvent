@@ -4,6 +4,7 @@ const el = id => document.getElementById(id);
 const calendar = el('calendar');
 const dialog = el('reveal');
 const status = el('status');
+const teaser = el('teaser');
 const dates = Array.from({length:24}, (_, index) => index + 1);
 let state;
 let opened = new Set();
@@ -67,9 +68,12 @@ async function refresh() {
       const changed = !state || state.latest !== updated.latest ||
         state.complete !== updated.complete || state.today !== updated.today || state.building !== updated.building || state.hold !== updated.hold;
       state = updated;
+      const message = updated.teaser ?? '';
+      if (teaser.textContent !== message) teaser.textContent = message;
       if (changed) render();
     } else {
       state = undefined;
+      teaser.textContent = '';
       document.dispatchEvent(new Event('advent-state'));
     }
     if (!result.ok && result.status !== 401) {

@@ -100,6 +100,16 @@ function renderWelcome(template, value) {
   return html(template.replace('<!-- welcome-letter -->',() => body));
 }
 
+function activeTeaser(value, now) {
+  if (!value) return null;
+  let schedule;
+  try { schedule = JSON.parse(value); } catch { return null; }
+  if (!Array.isArray(schedule?.messages) || !(now < Date.parse(schedule.expires))) return null;
+  const message = schedule.messages.findLast(item =>
+    typeof item?.text === 'string' && now >= Date.parse(item.at));
+  return message?.text ?? null;
+}
+
 async function hasSession(request, secret, now) {
   const session = request.headers.get('Cookie')?.match(/(?:^|;\s*)advent=(\d+)\.([a-f0-9]{64})(?:;|$)/);
   return secret && session && Number(session[1]) > now.getTime() / 1000 &&
@@ -178,7 +188,10 @@ export function calendar(assets, clock = () => new Date()) {
         const entries = JSON.parse(env.ADVENT_REVEALS || '[]');
         const hold = latest === 13 && now >= new Date('2026-12-14T05:00:00Z');
         const building = latest && !hold ? entries[latest-1]?.[3] ?? latest : null;
-        return json({latest,hold,building,complete:latest === 24 && now >= new Date('2026-12-25T05:00:00Z')});
+        return json({
+          latest,hold,building,complete:latest === 24 && now >= new Date('2026-12-25T05:00:00Z'),
+          teaser:activeTeaser(env.ADVENT_TEASERS,now)
+        });
       }
       const match = path.match(/^\/(api\/door\/|shop\/)([1-9]|1\d|2[0-4])$/);
       if (!match || Number(match[2]) > latest) return response(null,404);

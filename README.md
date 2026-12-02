@@ -10,6 +10,8 @@ With Node 22 or newer, run `npm test` and `npm run build`. Start the preview wit
 
 Set `ADVENT_PASSPHRASE`, `ADVENT_SESSION_KEY`, `ADVENT_WELCOME`, and `ADVENT_REVEALS` as hosting secrets. `ADVENT_WELCOME` is a JSON object with a `heading`, a `paragraphs` array, and a `signature`. Use a randomly generated high-entropy session key and passphrase. `ADVENT_REVEALS` is a JSON array of 24 entries in date order. Each entry is an array containing the shop name, gift title, and directions, in that order. An optional fourth item selects the numbered building and its artwork. Changing a surprise means updating the secret and redeploying. Keep actual surprises, personal files, and credentials out of Git.
 
+Optional `ADVENT_TEASERS` holds a private schedule with an ISO timestamp in `expires` and a chronological `messages` array of `{at, text}` objects. The signed-in calendar displays the most recent active hint.
+
 The build emits a self-contained Worker at `dist/server/index.js`. The password screen and its soundtrack are available to anyone with the hosted link. The Worker requires a signed cookie for the welcome card, town, and reveal routes, and gates each storefront asset and reveal by date. The cookie remembers the same browser for one year. See [PREP.md](PREP.md) for the real-world checklist.
 
 ## GitHub Pages preview

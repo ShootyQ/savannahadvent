@@ -128,3 +128,35 @@ test('password gate protects the card, town, music and every door', async () => 
   now = new Date('2027-12-01T05:00:00Z');
   assert.equal((await fetch('/town.html',{headers:returning})).headers.get('Location'),'/unlock');
 });
+
+test('teasers appear one at a time without unlocking the next door', async () => {
+  let now = new Date('2026-12-02T18:59:59Z');
+  const messages = [19,21,23,25,27].map((hour,index) => ({
+    at:new Date(Date.UTC(2026,11,2,hour)).toISOString(),text:'Hint ' + (index+1)
+  }));
+  const env = {
+    ADVENT_PASSPHRASE:'test-passphrase', ADVENT_SESSION_KEY:'test-session-key',
+    ADVENT_TEASERS:JSON.stringify({expires:'2026-12-03T05:00:00Z',messages}),
+    ADVENT_REVEALS:JSON.stringify([[],[],['The Day Spa','Unwind','Spa details',23]])
+  };
+  const app = calendar({},() => now);
+  const fetch = (path,init) => app.fetch(new Request('https://advent.example' + path,init),env);
+  const login = await fetch('/api/login',{method:'POST',body:JSON.stringify({passphrase:'test-passphrase'})});
+  const headers = {Cookie:login.headers.get('Set-Cookie').split(';')[0]};
+  const state = async () => (await fetch('/api/state',{headers})).json();
+  assert.equal((await state()).teaser,null);
+  for (const message of messages) {
+    now = new Date(message.at);
+    assert.equal((await state()).teaser,message.text);
+    assert.equal((await fetch('/api/state')).status,401);
+    assert.equal((await fetch('/api/door/3',{headers})).status,404);
+  }
+  now = new Date('2026-12-03T04:59:59Z');
+  assert.equal((await state()).teaser,messages.at(-1).text);
+  now = new Date('2026-12-03T05:00:00Z');
+  const midnight = await state();
+  assert.equal(midnight.teaser,null);
+  assert.equal(midnight.building,23);
+  const day3 = await fetch('/api/door/3',{headers});
+  assert.equal((await day3.json()).gift,'Unwind');
+});
